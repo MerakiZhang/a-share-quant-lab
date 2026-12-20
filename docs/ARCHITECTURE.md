@@ -1,0 +1,45 @@
+# 项目架构（多池 × 多规则通用框架）
+
+## 三层正交概念
+- **池子 Pool**（`config/pools/*.yaml`）：哪些股票。成员规则 + 刷新频率
+- **规则 Rule**（`config/rules/*.yaml`）：怎么选股。因子权重/方向/中性化/金融股处理/调仓周期/成本/基准/生命周期状态
+- **组合 Portfolio**（`config/portfolios.yaml`）：池 × 规则 × 资金 × 起始日的实例，模拟盘与监测的单位
+
+多对多自由组合：同一规则可跨池复用，同一池可挂多规则对决。
+
+## 目录
+```
+core/        引擎层（池/规则无关）：schema / data仓库 / factors / pipeline / portfolio / monitor
+config/      声明式配置（扩展只改这里）：pools / rules / costs / portfolios.yaml
+pipelines/   薄CLI：universe / screen / fetch / build_tax_bars / migrate_data / regression_lm / run_daily
+data/        统一仓库（gitignore）：market/{code}/{raw,hfq,hfq_tax} · fundamentals · index · universe/{pool}/{date} · panels/{pool} · spot
+research/    研究产物：{rule或pool}/PREREG.md + 验证/回测脚本与结果
+portfolios/  组合状态与净值（state.json gitignore）
+reports/     候选池CSV/报告
+screener/    旧生产系统（M2回归通过后保留备用，入口已被 pipelines/run_daily.py 取代）
+legacy/      v1 已证伪脚本归档
+tests/       单元测试 + 回归
+```
+
+## 扩展工作流
+**加池子**：`config/pools/新yaml` → `python pipelines/fetch.py --pool 新池 --tax`（增量拉数）→ `pipelines/panel`（建面板）
+**加规则**：先写 `research/{rule}/PREREG.md`（假设先于检验）→ `config/rules/新yaml`（status: proposed）→ 验证/WF/回测 → 达标改 validated → `portfolios.yaml` 加组合行
+**日常运行**：`python pipelines/run_daily.py`（全部组合：筛选→窗口内调仓→净值→监测）
+
+## 关键机制
+1. **因子规范名**：pe_ttm（实盘快照PE映射）、cash_quality/cash_quality_ttm 等，见 core/factors.py FACTOR_META
+2. **增量数据调度**：只拉仓库缺失的 (code, kind)，断点续传；财报/分红全市场共享零重复
+3. **PIT**：法定披露截止日（Q1/年报→5-1，中报→9-1，三季报→11-1），同日多期取最新
+4. **预注册纪律**：PREREG 先于检验；status 生命周期防止被否决规则复活；不按样本内表现挑规格
+5. **可复现**：结果带配置哈希；universe 按日快照；git 分步提交
+6. **回归安全网**：pipelines/regression_lm.py 保证架构重构不改变已验证数字
+
+## 当前轨道
+| 池 | 规则 | 状态 | 组合 |
+|---|---|---|---|
+| lm300500 | lm_value_v2 | paper | lm_v2_paper（100万，2027-01首调） |
+| lm300500 | lm_value_v3 | paper | lm_v3_paper（并行对决） |
+| sc_liq（3073只） | 6假设预注册 | 数据拉取中 | 待验证后定 |
+
+## 运行环境
+venv：`~/.local/share/venvs/quant/bin/python`（Python 3.14，依赖见 requirements.txt）
