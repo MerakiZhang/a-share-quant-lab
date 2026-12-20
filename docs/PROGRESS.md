@@ -1,25 +1,25 @@
 # 项目进度交接记录（暂停点）
 
-**记录时间：2026-12-20 16:20 ｜ 状态：sc_liq 全量数据拉取中，完成后暂停，研究流程下次继续**
+**记录时间：2026-12-20 16:20，16:45 更新终态 ｜ 状态：✅ 数据全部就绪，已按用户指令暂停，研究流程下次继续**
 
 ## 一、用户指令
 下载完成后**暂停**，不执行后续面板/验证/回测。下次会话从"恢复清单"继续。
 
-## 二、当前后台任务
-- **任务 xqlGWN**：`pipelines/fetch.py --pool sc_liq --workers 5 --tax`
-  - 日志：`reports/fetch_sc_full.log`；进度文件：`reports/fetch_sc_liq.json`
-  - 16:20 时点：2000/4476 请求，零失败，并发 5，预计 **16:40 完成**
-  - 完成后自动构建红利税行情（hfq_tax）
-  - 预期终态：`data/market/` 共 **3873** 个代码目录（800 lm + 3073 sc），每个含 raw/hfq/hfq_tax
+## 二、数据终态（16:45 核验通过）
+- 全量拉取 **4476/4476 请求，零失败**；红利税行情完成（累计应用除息事件 11,929 个）
+- `data/market/` 共 **3937 个代码目录，raw/hfq/hfq_tax 三套齐全率 100%**
+- sc 池最新快照 3137 只，缺失 0；lm 池 800 只齐全
+- ⚠️ **池快照漂移**：sc_liq 早先解析 3073 只，全量拉取时重解析为 3137 只（+64，疑似上市日期接口
+  间歇失败导致次新过滤被跳过，同日快照被覆盖）。**恢复时第一步重新 resolve 并确认次新过滤生效**；
+  建议把上市日期缓存进仓库避免接口抖动。数据仓库对两个版本都全覆盖，不影响续跑。
 
 ## 三、恢复清单（下次会话按序执行）
-1. **核验数据完整性**：
+1. **重解析池并核验**（数据已就绪，无需再拉）：
    ```bash
-   tail reports/fetch_sc_full.log          # 应见"[增量拉取] 完成，失败 0"与"[税务行情] 完成"
-   cat reports/fetch_sc_liq.json           # failed 列表应为空或极少
-   ls data/market | wc -l                  # 应≈3873
+   python -c "from pipelines.universe import resolve; resolve('sc_liq')"   # 确认次新过滤无告警
+   tail reports/fetch_sc_full.log    # 已见"完成，失败 0"
    ```
-   若有失败：重跑 `python pipelines/fetch.py --pool sc_liq --workers 5 --tax`（断点续传自动补缺）
+   若次新过滤告警（上市日期接口失败）：重试或缓存上市日期；仓库数据对 3073/3137 两版全覆盖
 2. **G1 全量复核**（脚本已就绪，数据全后自动变全量）：
    ```bash
    python research/sc_liq/pilot_validate.py
