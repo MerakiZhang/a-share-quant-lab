@@ -1,0 +1,13 @@
+id: sc_liq
+universe:
+  base: all_a
+  exclude:
+    - constituents_300_500
+    - bj                          # 北交所
+    - st                          # ST/*ST/退市风险
+    - listed_lt_1y                # 上市不足1年
+    - price_lt_2                  # 面值退市风险
+  filters:
+    min_amount: 3.0e+7             # 成交额>=3000万
+    min_cap: 2.0e+9                # 市值>=20亿
+refresh: quarterly

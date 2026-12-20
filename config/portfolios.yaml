@@ -1,0 +1,12 @@
+# 组合实例清单：加组合 = 加一行
+- id: lm_v2_paper
+  pool: lm300500
+  rule: lm_value_v2
+  capital: 1000000
+  start: "2026-12-20"
+- id: lm_v3_paper
+  pool: lm300500
+  rule: lm_value_v3
+  capital: 1000000
+  start: "2026-12-20"
+  base_rule: lm_value_v2    # 兼容旧v3实现的因子完整性过滤

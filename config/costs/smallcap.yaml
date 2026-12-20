@@ -1,0 +1,9 @@
+name: smallcap
+commission: 0.00025
+min_commission: 5.0
+stamp_tax_sell: 0.0005
+transfer_fee: 0.00001
+slippage: 0.003                   # 小盘冲击成本基准0.3%，敏感性测到0.5%
+volume_limit_pct: 0.10            # 成交量参与约束<=10%
+lot_size: 100
+t_plus_one: true

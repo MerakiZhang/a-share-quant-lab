@@ -1,0 +1,21 @@
+id: lm_value_v3
+status: paper                     # 修正版（TTM+金融区分+红利税），模拟盘并行
+factors:
+  cash_quality_ttm: 0.40
+  pb: 0.35
+  pe_ttm: 0.25                        # 实盘快照PE为TTM口径，与回测pe_ttm一致
+lower_better: [pb, pe_ttm]
+financials: renorm                # 银行/证券/保险仅PB+PE打分，权重重归一
+neutralize: {industry: plain, size: false}
+rebalance: quarterly
+top_n: 25
+filters:
+  exclude_st: true
+  min_amount: 5.0e+7
+  min_market_cap: 3.0e+9
+  pe_range: [0.0, 60.0]
+  pb_max: 10.0
+costs: standard
+benchmark: [pool_ew, hs300_tr]
+prereg: research/lm_value_v3/PREREG.md
+pool_compat: [lm300500]
