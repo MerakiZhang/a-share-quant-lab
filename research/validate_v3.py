@@ -19,10 +19,13 @@ FIN_PATTERN = "银行|证券|保险"
 MIN_CS = 30
 
 
-def neutral_rank(cs, col, shrink_k=5):
-    """行业中性化（小行业收缩）：lam = n/(n+k)，单股行业不再被压成0。"""
+def neutral_rank(cs, col, shrink_k=None):
+    """行业中性化。默认 plain（因子级 IR/t 更优，预注册判据）；
+    shrink_k 给定时启用小行业收缩（结构性修复备选，经检验未改善因子IR，留档）。"""
     x = cs[col].rank(pct=True)
     ind = cs["industry"].fillna("未知")
+    if shrink_k is None:
+        return x - x.groupby(ind).transform("mean")
     g = x.groupby(ind)
     n = g.transform("count")
     mean = g.transform("mean")

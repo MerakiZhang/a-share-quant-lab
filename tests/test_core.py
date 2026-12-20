@@ -54,6 +54,17 @@ class TestNeutralization(unittest.TestCase):
 
 
 class TestPaper(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self._tmp = tempfile.TemporaryDirectory()
+        self._orig_state, self._orig_out = paper.STATE_FILE, paper.OUTPUT_DIR
+        paper.STATE_FILE = Path(self._tmp.name) / "state.json"
+        paper.OUTPUT_DIR = Path(self._tmp.name) / "out"
+
+    def tearDown(self):
+        paper.STATE_FILE, paper.OUTPUT_DIR = self._orig_state, self._orig_out
+        self._tmp.cleanup()
+
     def test_buy_cost_arithmetic(self):
         state = {"created": "test", "portfolios": {"v2": paper._new_portfolio()}}
         targets = {"v2": {"600000": 1.0}}

@@ -31,6 +31,9 @@ def load_state():
         old = {k: state.get(k, _new_portfolio()[k]) for k in _new_portfolio()}
         state = {"created": state.get("created"), "portfolios": {"v2": old, "v3": _new_portfolio()}}
         save_state(state)
+    for spec in SPECS:  # 补齐缺失规格
+        if spec not in state["portfolios"]:
+            state["portfolios"][spec] = _new_portfolio()
     return state
 
 
