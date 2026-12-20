@@ -182,26 +182,54 @@ def fetch_hist(code, kind, start="20180101", end=None):
         if kind == "raw":
             df = df[["日期", "收盘", "换手率"]]
     p.parent.mkdir(parents=True, exist_ok=True)
+    if kind != "raw":
+        df = df.rename(columns={"日期": "date", "收盘": "close", "换手率": "turnover"})
+        df = df[["date", "open", "high", "low", "close", "volume"]]
     df.to_parquet(p, index=False)
     time.sleep(THROTTLE)
     return df
 
 
-def incremental_fetch(codes, kinds=("raw", "hfq"), log=None):
-    """只拉仓库缺失的 (code, kind)，断点续传。返回失败清单。"""
+def incremental_fetch(codes, kinds=("raw", "hfq"), log=None, workers=1):
+    """只拉仓库缺失的 (code, kind)，断点续传。workers>1 时分块并发+自适应调速。"""
     todo = [(c, k) for c in codes for k in kinds if not market_path(c, k).exists()]
-    print(f"[增量拉取] 需求 {len(codes)*len(kinds)}，已有 {len(codes)*len(kinds)-len(todo)}，待拉 {len(todo)}", flush=True)
+    print(f"[增量拉取] 需求 {len(codes)*len(kinds)}，已有 {len(codes)*len(kinds)-len(todo)}，待拉 {len(todo)}，并发 {workers}", flush=True)
     failed = []
-    for i, (c, k) in enumerate(todo):
-        try:
-            fetch_hist(c, k)
-        except Exception as e:
-            failed.append({"code": c, "kind": k, "error": str(e)[:120]})
-            print(f"[失败] {c}/{k}: {e}", flush=True)
-        if (i + 1) % 50 == 0:
-            print(f"[进度] {i+1}/{len(todo)}，失败 {len(failed)}", flush=True)
+    if workers <= 1:
+        for i, (c, k) in enumerate(todo):
+            try:
+                fetch_hist(c, k)
+            except Exception as e:
+                failed.append({"code": c, "kind": k, "error": str(e)[:120]})
+                print(f"[失败] {c}/{k}: {e}", flush=True)
+            if (i + 1) % 50 == 0:
+                print(f"[进度] {i+1}/{len(todo)}，失败 {len(failed)}", flush=True)
+    else:
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        done = 0
+        cur_workers = workers
+        for start in range(0, len(todo), 200):
+            chunk = todo[start:start + 200]
+            chunk_failed = 0
+            with ThreadPoolExecutor(max_workers=cur_workers) as ex:
+                futs = {ex.submit(fetch_hist, c, k): (c, k) for c, k in chunk}
+                for fut in as_completed(futs):
+                    c, k = futs[fut]
+                    try:
+                        fut.result()
+                    except Exception as e:
+                        chunk_failed += 1
+                        failed.append({"code": c, "kind": k, "error": str(e)[:120]})
+            done += len(chunk)
+            rate = chunk_failed / len(chunk)
+            if rate > 0.10:
+                cur_workers = max(1, cur_workers // 2)
+                print(f"[调速] 失败率 {rate*100:.0f}%，并发降至 {cur_workers}", flush=True)
+            elif rate == 0 and cur_workers < workers:
+                cur_workers += 1
+            print(f"[进度] {done}/{len(todo)}，累计失败 {len(failed)}，并发 {cur_workers}", flush=True)
             if log:
-                Path(log).write_text(json.dumps({"done": i + 1, "total": len(todo), "failed": failed}, ensure_ascii=False))
+                Path(log).write_text(json.dumps({"done": done, "total": len(todo), "failed": failed[-50:]}, ensure_ascii=False))
     if log:
         Path(log).write_text(json.dumps({"done": len(todo), "total": len(todo), "failed": failed}, ensure_ascii=False))
     print(f"[增量拉取] 完成，失败 {len(failed)}", flush=True)

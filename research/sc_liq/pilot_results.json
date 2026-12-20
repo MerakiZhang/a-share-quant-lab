@@ -1,0 +1,109 @@
+{
+  "n_codes": 899,
+  "factors": {
+    "turnover_20d": {
+      "industry_only": {
+        "n": 30,
+        "ic_mean": -0.1142,
+        "ir": 1.455,
+        "pos_rate": 0.933,
+        "t_stat": -7.97
+      },
+      "ind_size": {
+        "n": 30,
+        "ic_mean": -0.1418,
+        "ir": 1.824,
+        "pos_rate": 0.967,
+        "t_stat": -9.99
+      },
+      "pass": true
+    },
+    "reversal_20d": {
+      "industry_only": {
+        "n": 30,
+        "ic_mean": -0.0683,
+        "ir": 0.72,
+        "pos_rate": 0.733,
+        "t_stat": -3.94
+      },
+      "ind_size": {
+        "n": 30,
+        "ic_mean": -0.054,
+        "ir": 0.723,
+        "pos_rate": 0.767,
+        "t_stat": -3.96
+      },
+      "pass": true
+    },
+    "vol_60d": {
+      "industry_only": {
+        "n": 30,
+        "ic_mean": -0.1152,
+        "ir": 1.016,
+        "pos_rate": 0.867,
+        "t_stat": -5.56
+      },
+      "ind_size": {
+        "n": 30,
+        "ic_mean": -0.1157,
+        "ir": 1.137,
+        "pos_rate": 0.867,
+        "t_stat": -6.23
+      },
+      "pass": true
+    },
+    "cash_quality_ttm": {
+      "industry_only": {
+        "n": 29,
+        "ic_mean": 0.032,
+        "ir": 0.789,
+        "pos_rate": 0.759,
+        "t_stat": 4.25
+      },
+      "ind_size": {
+        "n": 29,
+        "ic_mean": 0.0318,
+        "ir": 0.749,
+        "pos_rate": 0.828,
+        "t_stat": 4.03
+      },
+      "pass": true
+    },
+    "pb": {
+      "industry_only": {
+        "n": 30,
+        "ic_mean": -0.0858,
+        "ir": 0.783,
+        "pos_rate": 0.833,
+        "t_stat": -4.29
+      },
+      "ind_size": {
+        "n": 30,
+        "ic_mean": -0.0771,
+        "ir": 0.81,
+        "pos_rate": 0.833,
+        "t_stat": -4.44
+      },
+      "pass": true
+    },
+    "size": {
+      "industry_only": {
+        "n": 30,
+        "ic_mean": -0.0731,
+        "ir": 0.6,
+        "pos_rate": 0.7,
+        "t_stat": -3.29
+      },
+      "ind_size": {
+        "n": 30,
+        "ic_mean": 0.0068,
+        "ir": -0.095,
+        "pos_rate": 0.467,
+        "t_stat": 0.52
+      },
+      "pass": false
+    }
+  },
+  "n_pass": 5,
+  "verdict": "G1_PASS_继续全量"
+}

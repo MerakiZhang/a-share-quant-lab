@@ -127,6 +127,12 @@ def build_panel(pool_id, codes, start="2019-01-31", end=None):
             r = fin[c][q]
             bps, eps, ocf = _num(r["每股净资产"]), _num(r["每股收益"]), _num(r["每股经营现金流量"])
             e_ttm, o_ttm = _ttm(eps_cum, c, q), _ttm(ocf_cum, c, q)
+            # 流通市值代理：raw换手率 + hfq成交量 → 流通股本 × 不复权价
+            size = None
+            to = _num(dr.iloc[i]["换手率"])
+            vol = _num(hc.iloc[j]["volume"])
+            if to and to > 0 and vol and vol > 0:
+                size = p_raw * (vol / (to / 100.0))
             rows.append({
                 "date": t, "code": c, "name": r["股票简称"], "industry": r["所处行业"],
                 "report_q": q, "price": p_raw,
@@ -138,6 +144,7 @@ def build_panel(pool_id, codes, start="2019-01-31", end=None):
                 "pb": p_raw / bps if (bps and bps > 0) else None,
                 "pe_ttm": p_raw / e_ttm if (e_ttm and e_ttm > 0) else None,
                 "turnover": _num(dr.iloc[i]["换手率"]),
+                "size": size,
             })
     panel = pd.DataFrame(rows)
     p = D.panel_path(pool_id)
