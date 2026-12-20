@@ -41,6 +41,36 @@ def _ttm_map(codes, rq):
     return {c: ttm(eps, c) for c in codes}, {c: ttm(ocf, c) for c in codes}
 
 
+def _price_volume(codes, needed):
+    """最新时点价量因子：20日换手/20日反转/60日波动/流通市值代理。"""
+    rows = {}
+    for c in codes:
+        hp, rp = D.market_path(c, "hfq"), D.market_path(c, "raw")
+        if not (hp.exists() and rp.exists()):
+            continue
+        h = pd.read_parquet(hp)
+        r = pd.read_parquet(rp)
+        close = h.set_index("date")["close"].sort_index()
+        to = r.set_index("日期")["换手率"].sort_index()
+        if len(close) < 61 or len(to) < 21:
+            continue
+        ret = close.pct_change()
+        row = {}
+        if "turnover_20d" in needed:
+            row["turnover_20d"] = float(to.iloc[-20:].mean())
+        if "reversal_20d" in needed:
+            row["reversal_20d"] = float(close.iloc[-1] / close.iloc[-21] - 1)
+        if "vol_60d" in needed:
+            row["vol_60d"] = float(ret.iloc[-60:].std())
+        if "size" in needed:
+            t = float(to.iloc[-1])
+            v = float(h.set_index("date")["volume"].sort_index().iloc[-1])
+            raw_close = float(r.set_index("日期")["收盘"].sort_index().iloc[-1])
+            row["size"] = raw_close * (v / (t / 100)) if t > 0 and v > 0 else float("nan")
+        rows[c] = row
+    return pd.DataFrame.from_dict(rows, orient="index")
+
+
 def screen(pool_id, rule_id, base_rule_id=None, write=True):
     rule = load_rule(rule_id)
     spot, spot_meta = D.get_spot()
@@ -73,9 +103,19 @@ def screen(pool_id, rule_id, base_rule_id=None, write=True):
         df = df[~df["name"].str.contains("ST|退", na=False)]
     df = df[df["price"].notna() & (df["amount"] >= f.get("min_amount", 0))]
     df = df[df["market_cap"] >= f.get("min_market_cap", 0)]
-    lo, hi = f.get("pe_range", (0, 1e9))
-    df = df[df["pe"].notna() & (df["pe"] > lo) & (df["pe"] <= hi)
-            & df["pb"].notna() & (df["pb"] > 0) & (df["pb"] <= f.get("pb_max", 1e9))]
+    if "pe_range" in f:
+        lo, hi = f["pe_range"]
+        df = df[df["pe"].notna() & (df["pe"] > lo) & (df["pe"] <= hi)]
+    if "pb_max" in f:
+        df = df[df["pb"].notna() & (df["pb"] > 0) & (df["pb"] <= f["pb_max"])]
+    elif "pb" in rule.factors:
+        df = df[df["pb"].notna() & (df["pb"] > 0)]
+
+    # 价量因子（小盘规则需要）：从仓库日线计算最新时点值
+    pv_needed = {"turnover_20d", "reversal_20d", "vol_60d", "size"} & set(rule.factors)
+    if pv_needed:
+        pv = _price_volume(set(df["代码"]), pv_needed)
+        df = df.merge(pv, left_on="代码", right_index=True, how="left")
 
     if base_rule_id:  # 兼容旧实现：先按基础规则的因子完整性过滤
         base = load_rule(base_rule_id)

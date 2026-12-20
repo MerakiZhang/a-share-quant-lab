@@ -1,105 +1,105 @@
 {
-  "n_codes": 899,
+  "n_codes": 3073,
   "factors": {
     "turnover_20d": {
       "industry_only": {
         "n": 30,
-        "ic_mean": -0.1142,
-        "ir": 1.455,
-        "pos_rate": 0.933,
-        "t_stat": -7.97
+        "ic_mean": -0.1214,
+        "ir": 1.483,
+        "pos_rate": 0.967,
+        "t_stat": -8.12
       },
       "ind_size": {
         "n": 30,
-        "ic_mean": -0.1418,
-        "ir": 1.824,
-        "pos_rate": 0.967,
-        "t_stat": -9.99
+        "ic_mean": -0.1527,
+        "ir": 1.963,
+        "pos_rate": 1.0,
+        "t_stat": -10.75
       },
       "pass": true
     },
     "reversal_20d": {
       "industry_only": {
         "n": 30,
-        "ic_mean": -0.0683,
-        "ir": 0.72,
-        "pos_rate": 0.733,
-        "t_stat": -3.94
+        "ic_mean": -0.0712,
+        "ir": 0.749,
+        "pos_rate": 0.8,
+        "t_stat": -4.1
       },
       "ind_size": {
         "n": 30,
-        "ic_mean": -0.054,
-        "ir": 0.723,
-        "pos_rate": 0.767,
-        "t_stat": -3.96
+        "ic_mean": -0.0593,
+        "ir": 0.76,
+        "pos_rate": 0.833,
+        "t_stat": -4.16
       },
       "pass": true
     },
     "vol_60d": {
       "industry_only": {
         "n": 30,
-        "ic_mean": -0.1152,
-        "ir": 1.016,
+        "ic_mean": -0.1281,
+        "ir": 1.217,
         "pos_rate": 0.867,
-        "t_stat": -5.56
+        "t_stat": -6.66
       },
       "ind_size": {
         "n": 30,
-        "ic_mean": -0.1157,
-        "ir": 1.137,
+        "ic_mean": -0.1331,
+        "ir": 1.395,
         "pos_rate": 0.867,
-        "t_stat": -6.23
+        "t_stat": -7.64
       },
       "pass": true
     },
     "cash_quality_ttm": {
       "industry_only": {
         "n": 29,
-        "ic_mean": 0.032,
-        "ir": 0.789,
-        "pos_rate": 0.759,
-        "t_stat": 4.25
+        "ic_mean": 0.0277,
+        "ir": 0.893,
+        "pos_rate": 0.793,
+        "t_stat": 4.81
       },
       "ind_size": {
         "n": 29,
-        "ic_mean": 0.0318,
-        "ir": 0.749,
+        "ic_mean": 0.0284,
+        "ir": 0.953,
         "pos_rate": 0.828,
-        "t_stat": 4.03
+        "t_stat": 5.13
       },
       "pass": true
     },
     "pb": {
       "industry_only": {
         "n": 30,
-        "ic_mean": -0.0858,
-        "ir": 0.783,
-        "pos_rate": 0.833,
-        "t_stat": -4.29
+        "ic_mean": -0.0954,
+        "ir": 0.991,
+        "pos_rate": 0.867,
+        "t_stat": -5.43
       },
       "ind_size": {
         "n": 30,
-        "ic_mean": -0.0771,
-        "ir": 0.81,
-        "pos_rate": 0.833,
-        "t_stat": -4.44
+        "ic_mean": -0.0904,
+        "ir": 1.061,
+        "pos_rate": 0.867,
+        "t_stat": -5.81
       },
       "pass": true
     },
     "size": {
       "industry_only": {
         "n": 30,
-        "ic_mean": -0.0731,
-        "ir": 0.6,
+        "ic_mean": -0.0768,
+        "ir": 0.611,
         "pos_rate": 0.7,
-        "t_stat": -3.29
+        "t_stat": -3.35
       },
       "ind_size": {
         "n": 30,
-        "ic_mean": 0.0068,
-        "ir": -0.095,
-        "pos_rate": 0.467,
-        "t_stat": 0.52
+        "ic_mean": 0.0199,
+        "ir": -0.302,
+        "pos_rate": 0.333,
+        "t_stat": 1.66
       },
       "pass": false
     }

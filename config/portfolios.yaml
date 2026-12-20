@@ -10,3 +10,8 @@
   capital: 1000000
   start: "2026-12-20"
   base_rule: lm_value_v2    # 兼容旧v3实现的因子完整性过滤
+- id: sc_v1_paper
+  pool: sc_liq
+  rule: sc_lowturn_v1
+  capital: 1000000
+  start: "2026-12-20"

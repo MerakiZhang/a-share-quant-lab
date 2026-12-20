@@ -95,6 +95,7 @@ def main():
     print(f"[试点] 可用样本 {len(codes)} 只", flush=True)
     panel = build_panel("sc_liq", codes)
     panel = add_price_volume_factors(panel, codes)
+    panel.to_parquet(D.panel_path("sc_liq"), index=False)  # 保存含价量因子的完整面板
     panel = panel[panel["fwd_ret_3m"].notna()]
     q = panel[panel["date"].dt.month.isin(sorted(QUARTER_MONTHS))]
 

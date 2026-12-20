@@ -47,14 +47,20 @@ def neutral_rank(cs, col, method="plain", shrink_k=5):
     raise ValueError(f"未知中性化方法 {method}")
 
 
-def composite(cs, factors, lower_better, financials="none", industry_method="plain"):
-    """规则驱动综合得分。factors: {名: 权重}。返回与 cs 同索引的 Series（缺失为 NaN）。"""
+def composite(cs, factors, lower_better, financials="none", industry_method="plain", size_neutral=False):
+    """规则驱动综合得分。factors: {名: 权重}。返回与 cs 同索引的 Series（缺失为 NaN）。
+    size_neutral=True 时追加市值五分位序贯去均值（size 因子自身除外，避免自我抵消）。"""
     scores = pd.Series(0.0, index=cs.index)
     wsum = pd.Series(0.0, index=cs.index)
     total_w = sum(factors.values())
     fin = fin_mask(cs["industry"]) if "industry" in cs else pd.Series(False, index=cs.index)
+    sq = None
+    if size_neutral and "size" in cs and cs["size"].notna().sum() >= 30:
+        sq = pd.qcut(cs["size"].rank(method="first"), 5, labels=False)
     for f, w in factors.items():
         x = neutral_rank(cs, f, industry_method)
+        if sq is not None and f != "size":
+            x = x - x.groupby(sq).transform("mean")
         contrib = w * (-x if f in lower_better else x)
         if f.startswith("cash_quality") and financials == "renorm":
             contrib = contrib.where(~fin, 0.0)
@@ -75,4 +81,5 @@ def apply_rule_score(cs, rule):
     if d.empty:
         return d.assign(score=pd.Series(dtype=float))
     method = rule.neutralize.get("industry", "plain")
-    return d.assign(score=composite(d, rule.factors, rule.lower_better, rule.financials, method))
+    size_neutral = rule.neutralize.get("size_quintile", False)
+    return d.assign(score=composite(d, rule.factors, rule.lower_better, rule.financials, method, size_neutral))

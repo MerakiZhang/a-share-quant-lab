@@ -1,0 +1,24 @@
+id: sc_lowturn_v1
+status: validated                 # G1/G2/G3通过（2026-12-20），见 research/sc_liq/PREREG.md 裁决记录
+factors:                          # 最新训练窗(2019-2025)WF选权，权重∝对齐IR；每年1月按协议重选
+  turnover_20d: 0.307
+  vol_60d: 0.212
+  pb: 0.153
+  cash_quality_ttm: 0.139
+  reversal_20d: 0.106
+  size: 0.083
+lower_better: [turnover_20d, reversal_20d, vol_60d, pb, size]
+financials: none
+neutralize: {industry: plain, size_quintile: true}   # size因子自身仅行业中性（防自我抵消）
+rebalance: quarterly
+top_n: 30
+filters:
+  exclude_st: true
+  min_amount: 3.0e+7              # 与池定义一致
+  min_market_cap: 2.0e+9
+costs: smallcap                   # 滑点0.3%、参与率<=10%
+benchmark: [pool_ew, csi2000]
+gates: {min_factors_pass: 2, oos_excess_min_pp: 3}
+prereg: research/sc_liq/PREREG.md
+pool_compat: [sc_liq]
+capacity_note: 参与率10%约束下容量约4000万（最小成交额股限制）；100万模拟盘无流动性幻觉

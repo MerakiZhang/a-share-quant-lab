@@ -1,0 +1,245 @@
+{
+  "results": {
+    "full_s3": {
+      "total_return": 3.550644933468938,
+      "annual_return": 0.2344389012755781,
+      "sharpe": 1.0027688825486805,
+      "max_drawdown": -0.33641960815357375,
+      "n_days": 1813,
+      "weights": "见日志",
+      "fill_rate": 0.9980694980694981
+    },
+    "ew_full_s3": {
+      "total_return": 0.5046063322174088,
+      "annual_return": 0.05842745339856337,
+      "sharpe": 0.1630689477130928,
+      "max_drawdown": -0.34147530685814764
+    },
+    "wf_2023_s3": {
+      "total_return": 0.311582327893589,
+      "annual_return": 0.3279206272579307,
+      "sharpe": 2.1245475842705637,
+      "max_drawdown": -0.08767023155648668,
+      "n_days": 241,
+      "weights": {
+        "turnover_20d": 0.326,
+        "reversal_20d": 0.139,
+        "vol_60d": 0.229,
+        "cash_quality_ttm": 0.129,
+        "pb": 0.111,
+        "size": 0.066
+      },
+      "fill_rate": 1.0
+    },
+    "ew_wf_2023_s3": {
+      "total_return": 0.0508726760793945,
+      "annual_return": 0.053255448811806216,
+      "sharpe": 0.22251750807616769,
+      "max_drawdown": -0.13178785615080646
+    },
+    "wf_2024_s3": {
+      "total_return": 0.021464101479439224,
+      "annual_return": 0.022454710438242875,
+      "sharpe": 0.007825674345680482,
+      "max_drawdown": -0.3013402538233546,
+      "n_days": 241,
+      "weights": {
+        "turnover_20d": 0.306,
+        "reversal_20d": 0.097,
+        "vol_60d": 0.247,
+        "cash_quality_ttm": 0.154,
+        "pb": 0.135,
+        "size": 0.062
+      },
+      "fill_rate": 1.0
+    },
+    "ew_wf_2024_s3": {
+      "total_return": -0.10114077517542841,
+      "annual_return": -0.1055047841781368,
+      "sharpe": -0.37021657447744366,
+      "max_drawdown": -0.3010969759368163
+    },
+    "wf_2025_s3": {
+      "total_return": 0.6988795137998209,
+      "annual_return": 0.7364945705734858,
+      "sharpe": 3.5329975657702186,
+      "max_drawdown": -0.1333767894433835,
+      "n_days": 242,
+      "weights": {
+        "turnover_20d": 0.301,
+        "reversal_20d": 0.109,
+        "vol_60d": 0.224,
+        "cash_quality_ttm": 0.145,
+        "pb": 0.148,
+        "size": 0.073
+      },
+      "fill_rate": 0.9942528735632183
+    },
+    "ew_wf_2025_s3": {
+      "total_return": 0.39516807451096536,
+      "annual_return": 0.41449961201393437,
+      "sharpe": 1.8195152577935765,
+      "max_drawdown": -0.17740174939213038
+    },
+    "wf_2026_s3": {
+      "total_return": 0.07842812964806867,
+      "annual_return": 0.0854705265270359,
+      "sharpe": 0.32235790087795746,
+      "max_drawdown": -0.11366585559344278,
+      "n_days": 232,
+      "weights": {
+        "turnover_20d": 0.307,
+        "reversal_20d": 0.106,
+        "vol_60d": 0.212,
+        "cash_quality_ttm": 0.139,
+        "pb": 0.153,
+        "size": 0.083
+      },
+      "fill_rate": 1.0
+    },
+    "ew_wf_2026_s3": {
+      "total_return": -0.09055608894817735,
+      "annual_return": -0.0979676366352158,
+      "sharpe": -0.4358745553592896,
+      "max_drawdown": -0.2702281079081218
+    },
+    "full_s5": {
+      "total_return": 3.158082293905246,
+      "annual_return": 0.2190562590175229,
+      "sharpe": 0.9272643987820962,
+      "max_drawdown": -0.3400531610592856,
+      "n_days": 1813,
+      "weights": "见日志",
+      "fill_rate": 0.9980682549903412
+    },
+    "ew_full_s5": {
+      "total_return": 0.492694097166372,
+      "annual_return": 0.05725870991280435,
+      "sharpe": 0.15810618847165048,
+      "max_drawdown": -0.3429227995416393
+    },
+    "wf_2023_s5": {
+      "total_return": 0.29911010387983716,
+      "annual_return": 0.31471954870232755,
+      "sharpe": 2.0210553001238667,
+      "max_drawdown": -0.09042634295325336,
+      "n_days": 241,
+      "weights": {
+        "turnover_20d": 0.326,
+        "reversal_20d": 0.139,
+        "vol_60d": 0.229,
+        "cash_quality_ttm": 0.129,
+        "pb": 0.111,
+        "size": 0.066
+      },
+      "fill_rate": 1.0
+    },
+    "ew_wf_2023_s5": {
+      "total_return": 0.05015335547230615,
+      "annual_return": 0.05250160247448976,
+      "sharpe": 0.21746803211303722,
+      "max_drawdown": -0.13238214592597208
+    },
+    "wf_2024_s5": {
+      "total_return": 0.012918066549878482,
+      "annual_return": 0.013511653792571465,
+      "sharpe": -0.02059356652094863,
+      "max_drawdown": -0.30320605181516636,
+      "n_days": 241,
+      "weights": {
+        "turnover_20d": 0.306,
+        "reversal_20d": 0.097,
+        "vol_60d": 0.247,
+        "cash_quality_ttm": 0.154,
+        "pb": 0.135,
+        "size": 0.062
+      },
+      "fill_rate": 1.0
+    },
+    "ew_wf_2024_s5": {
+      "total_return": -0.10181183340247146,
+      "annual_return": -0.1062030529892718,
+      "sharpe": -0.3722754106919321,
+      "max_drawdown": -0.3010969759368163
+    },
+    "wf_2025_s5": {
+      "total_return": 0.6850810794311499,
+      "annual_return": 0.7218102870341945,
+      "sharpe": 3.450204682493388,
+      "max_drawdown": -0.1350651659655001,
+      "n_days": 242,
+      "weights": {
+        "turnover_20d": 0.301,
+        "reversal_20d": 0.109,
+        "vol_60d": 0.224,
+        "cash_quality_ttm": 0.145,
+        "pb": 0.148,
+        "size": 0.073
+      },
+      "fill_rate": 0.9942528735632183
+    },
+    "ew_wf_2025_s5": {
+      "total_return": 0.39416796585746416,
+      "annual_return": 0.41344376200237165,
+      "sharpe": 1.814587197989858,
+      "max_drawdown": -0.17758497363044623
+    },
+    "wf_2026_s5": {
+      "total_return": 0.0680068551662858,
+      "annual_return": 0.07408170594227204,
+      "sharpe": 0.265497334349929,
+      "max_drawdown": -0.11842601542448472,
+      "n_days": 232,
+      "weights": {
+        "turnover_20d": 0.307,
+        "reversal_20d": 0.106,
+        "vol_60d": 0.212,
+        "cash_quality_ttm": 0.139,
+        "pb": 0.153,
+        "size": 0.083
+      },
+      "fill_rate": 1.0
+    },
+    "ew_wf_2026_s5": {
+      "total_return": -0.09169669798674684,
+      "annual_return": -0.09919641081572184,
+      "sharpe": -0.44040850552197897,
+      "max_drawdown": -0.2709296889999193
+    },
+    "csi2000_full": {
+      "total_return": 0.3999762368965387,
+      "annual_return": 0.0478497443340935
+    },
+    "csi2000_wf_2023": {
+      "total_return": 0.028773431202730126,
+      "annual_return": 0.029980066878210643
+    },
+    "csi2000_wf_2024": {
+      "total_return": -0.022447679670945075,
+      "annual_return": -0.023364349770773618
+    },
+    "csi2000_wf_2025": {
+      "total_return": 0.3844022819604114,
+      "annual_return": 0.40118101324864175
+    },
+    "csi2000_wf_2026": {
+      "total_return": -0.20413313724827997,
+      "annual_return": -0.21881400561304942
+    }
+  },
+  "verdict": {
+    "G2_excess_by_year_pp": [
+      27.47,
+      12.8,
+      32.2,
+      18.34
+    ],
+    "G2_mean_pp": 22.7,
+    "G2_pass": true,
+    "G2_conservative_pass": true,
+    "benchmark_note": "解析法等权；lm标定引擎法偏高~2.5pp，保守界已扣除",
+    "crash_2024_jan_feb_return": -0.17185169901578246,
+    "crash_2024_jan_feb_maxdd": -0.3013402538233546,
+    "fill_rate_2024": 1.0
+  }
+}
