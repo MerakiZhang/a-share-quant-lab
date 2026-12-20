@@ -1,0 +1,33 @@
+{
+  "checked_at": "2026-12-20T13:06:12",
+  "profile": "revised",
+  "rolling_ic_window_months": 24,
+  "factor_ic": {
+    "cash_quality": {
+      "ic_mean": 0.0054,
+      "aligned_ir": 0.197,
+      "n_months": 23,
+      "status": "warn_decay"
+    },
+    "pb": {
+      "ic_mean": -0.0369,
+      "aligned_ir": 0.38,
+      "n_months": 23,
+      "status": "ok"
+    },
+    "pe_ttm": {
+      "ic_mean": -0.0508,
+      "aligned_ir": 0.518,
+      "n_months": 23,
+      "status": "ok"
+    }
+  },
+  "circuit_breaker": {
+    "status": "insufficient_history",
+    "consecutive_underperform": 0
+  },
+  "action": "降权/剔除衰减因子并复核",
+  "warnings": [
+    "cash_quality"
+  ]
+}

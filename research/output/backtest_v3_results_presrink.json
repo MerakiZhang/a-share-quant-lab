@@ -1,0 +1,52 @@
+{
+  "full_v3_renorm": {
+    "total_return": 2.9595975602140534,
+    "annual_return": 0.21079658711640503,
+    "sharpe": 0.9653892373516609,
+    "max_drawdown": -0.23063428403607145,
+    "n_days": 1813
+  },
+  "wf_v3_2023_renorm": {
+    "total_return": 0.0010342707189905376,
+    "annual_return": 0.001081503614683399,
+    "sharpe": -0.1283672454316181,
+    "max_drawdown": -0.14050403439203996,
+    "n_days": 241,
+    "weights": {
+      "cash_quality_ttm": 1.0
+    }
+  },
+  "wf_v3_2024_renorm": {
+    "total_return": 0.23599426313694583,
+    "annual_return": 0.24800514614770752,
+    "sharpe": 0.9260687766227229,
+    "max_drawdown": -0.14987161439221808,
+    "n_days": 241,
+    "weights": {
+      "cash_quality_ttm": 0.743,
+      "pb": 0.257
+    }
+  },
+  "wf_v3_2025_renorm": {
+    "total_return": 0.469324585577634,
+    "annual_return": 0.49287497309305084,
+    "sharpe": 2.3519956520798524,
+    "max_drawdown": -0.14411236716242626,
+    "n_days": 242,
+    "weights": {
+      "cash_quality_ttm": 0.684,
+      "pb": 0.316
+    }
+  },
+  "wf_v3_2026_renorm": {
+    "total_return": -0.010523558653584009,
+    "annual_return": -0.011425560268600199,
+    "sharpe": -0.11979394485817711,
+    "max_drawdown": -0.2542773863213559,
+    "n_days": 232,
+    "weights": {
+      "cash_quality_ttm": 0.693,
+      "pb": 0.307
+    }
+  }
+}

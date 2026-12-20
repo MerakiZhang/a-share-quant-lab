@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A股选股因子有效性验证报告（2019–2026）</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f6f8;color:#222;margin:0;padding:24px;line-height:1.65}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:22px;font-weight:600;margin:0 0 4px}
+h2{font-size:17px;font-weight:600;margin:32px 0 12px;border-left:4px solid #378ADD;padding-left:10px}
+.meta{color:#777;font-size:13px;margin-bottom:20px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.tldr{display:flex;gap:14px;flex-wrap:wrap}
+.kpi{flex:1;min-width:200px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px}
+.kpi .num{font-size:24px;font-weight:600;margin:4px 0}
+.kpi .lbl{font-size:13px;color:#777}
+.red{color:#c0392b}.green{color:#1e8449}.blue{color:#185FA5}
+table{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+th,td{border:1px solid #e5e7eb;padding:7px 10px;text-align:center}
+th{background:#f0f4f8;font-weight:600}
+tr:nth-child(even) td{background:#fafbfc}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px}
+.keep{background:#fdeaea;color:#c0392b}.drop{background:#e8f5ee;color:#1e8449}
+.chart{width:100%;height:340px}
+.note{font-size:12px;color:#888;margin-top:8px}
+.btn{border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:3px 12px;font-size:12px;cursor:pointer;margin-bottom:8px}
+.finding{margin-bottom:12px}.finding b{color:#185FA5}
+ul{margin:6px 0;padding-left:22px}
+.footer{font-size:12px;color:#888;margin-top:28px;border-top:1px solid #e5e7eb;padding-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>A股选股因子有效性验证报告</h1>
+<div class="meta">股票池：沪深300+中证500 当前成分股（800只）｜ 区间：2019-01 ~ 2026-10（94个月，68,751 股票-月）｜ 生成：2026-12-20<br>
+数据：akshare（腾讯日线历史 + 东财季度业绩报表，2026-12-20 取数）｜ 财报按法定披露截止日做 PIT 对齐，收益为后复权前向收益</div>
+
+<div class="tldr">
+<div class="kpi"><div class="lbl">原7因子综合权重（1月持有）</div><div class="num green">IC 0.017 / IR 0.10</div><div class="lbl">未达标，多空差分为负 → 判定无效</div></div>
+<div class="kpi"><div class="lbl">修订3因子组合（3月持有）</div><div class="num red">IC 0.048 / IR 0.54</div><div class="lbl">IC&gt;0.03、IR&gt;0.5、正率66% 全部达标</div></div>
+<div class="kpi"><div class="lbl">修订组合（6月持有）</div><div class="num red">IC 0.056 / IR 0.66</div><div class="lbl">正率69%，t=6.1，效力更强</div></div>
+</div>
+<div class="card" style="margin-top:16px">
+<b>核心结论：</b>筛选器 v1 的"质量+成长+估值"7因子权重在历史上<b>没有选股能力</b>；真正有效的是<b>现金含量（正）+ 低PB + 低PE（行业中性化后）</b>三因子，且需要<b>季度级持有期</b>。修订组合样本内达标，最终有效性以阶段3 walk-forward 样本外检验为准。
+</div>
+
+<h2>一、单因子检验（行业中性化口径）</h2>
+<div class="card">
+<table>
+<tr><th>因子</th><th>1月 IC</th><th>3月 IC</th><th>3月 IR</th><th>3月 IC正率</th><th>6月 IC</th><th>结论</th></tr>
+<tr><td>现金含量 cash_quality</td><td>+0.011</td><td>+0.022</td><td>+0.54</td><td>67%</td><td>+0.028</td><td><span class="tag keep">保留·核心</span></td></tr>
+<tr><td>市净率 pb（低→好）</td><td>-0.026</td><td>-0.041</td><td>-0.40</td><td>64%</td><td>-0.047</td><td><span class="tag keep">保留</span></td></tr>
+<tr><td>市盈率 pe_ttm（低→好）</td><td>-0.022</td><td>-0.031</td><td>-0.31</td><td>63%</td><td>-0.030</td><td><span class="tag keep">保留</span></td></tr>
+<tr><td>净资产收益率 roe</td><td>-0.002</td><td>-0.011</td><td>-0.14</td><td>45%</td><td>-0.018</td><td><span class="tag drop">剔除</span></td></tr>
+<tr><td>营收增速 rev_growth</td><td>+0.009</td><td>+0.006</td><td>+0.09</td><td>58%</td><td>+0.010</td><td><span class="tag drop">剔除</span></td></tr>
+<tr><td>净利增速 profit_growth</td><td>+0.002</td><td>+0.000</td><td>+0.01</td><td>50%</td><td>-0.001</td><td><span class="tag drop">剔除</span></td></tr>
+<tr><td>毛利率 gross_margin</td><td>+0.003</td><td>+0.002</td><td>+0.04</td><td>49%</td><td>+0.002</td><td><span class="tag drop">剔除</span></td></tr>
+</table>
+<div class="note">判定门槛：|IC|&gt;0.03、|IR|&gt;0.5、IC正率&gt;55%。IC 为因子值与未来收益的 Spearman 秩相关；正率按因子预期方向对齐。负 IC 表示"因子值越低、未来收益越高"。</div>
+</div>
+<div class="card"><div id="chartIC" class="chart"></div>
+<div class="note">3月持有期、行业中性化后的单因子 IC。红色=正向有效（值越高越好），绿色=反向有效（值越低越好），灰色=无效。</div></div>
+
+<h2>二、修订组合验证</h2>
+<div class="card">
+<b>修订权重：</b>现金含量 40% + 低PB 35% + 低PE 25%，全部做行业内百分位排名（行业中性化），季度调仓。
+<table style="margin-top:10px">
+<tr><th>持有期</th><th>IC均值</th><th>IR</th><th>IC正率</th><th>t值</th><th>Q5-Q1 多空差</th></tr>
+<tr><td>1个月</td><td>+0.028</td><td>+0.32</td><td>63%</td><td>3.0</td><td>+0.27%/月</td></tr>
+<tr><td>3个月</td><td>+0.048</td><td>+0.54</td><td>66%</td><td>5.0</td><td>+0.83%/季</td></tr>
+<tr><td>6个月</td><td>+0.056</td><td>+0.66</td><td>69%</td><td>6.1</td><td>+1.61%/半年</td></tr>
+</table>
+</div>
+<div class="card"><div id="chartQ" class="chart"></div>
+<div class="note">3月持有期五分层平均收益：最高分组 Q5 明显领先，但 Q4 有凹陷，单调性不完全——超额收益主要集中在 Top 20%。</div></div>
+<div class="card">
+<button class="btn" onclick="toggleYear()">图 / 表切换</button>
+<div id="chartYear" class="chart"></div>
+<div id="tableYear" style="display:none">
+<table>
+<tr><th>年份</th><th>2019</th><th>2020</th><th>2021</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th><th>2026*</th></tr>
+<tr><td>3月IC</td><td>0.008</td><td>-0.003</td><td>0.067</td><td>0.058</td><td>0.121</td><td>0.029</td><td>0.005</td><td>0.108</td></tr>
+</table>
+<div class="note">*2026 年截至 10 月。8 个年份中 7 个为正，2020 年接近零——核心资产泡沫年份因子失效，属可解释的市场环境效应。</div>
+</div>
+</div>
+
+<h2>三、关键发现</h2>
+<div class="card">
+<div class="finding"><b>1. 高ROE反而跑输（质量因子反转）。</b>ROE 原始口径 6月 IC 达 -0.042（t=-2.8）：2019–2026 沪深300+500 内高ROE"核心资产"整体经历估值消化，质量溢价被拥挤度侵蚀。直接照搬"买高ROE"在这段历史是亏钱的。</div>
+<div class="finding"><b>2. 增速因子全部无效。</b>营收/净利同比增速 IC≈0——印证筛选器首跑的担忧：高增速多为低基数反弹与周期景气，市场不会为"表面增速"持续付钱。</div>
+<div class="finding"><b>3. 行业中性化显著提升价值因子。</b>PB 的 3月 IC 从原始 -0.038 增强到中性 -0.041，IR 从 -0.15 提升到 -0.40；PE 同理。不中性化时，因子混入了大量行业轮动噪音。</div>
+<div class="finding"><b>4. 持有期决定成败。</b>同一组合 1月 IR 0.32 → 3月 0.54 → 6月 0.66。基本面因子月度调仓太频繁，季度调仓是底线，半年更佳（需权衡资金效率）。</div>
+</div>
+
+<h2>四、局限与下一步</h2>
+<div class="card">
+<ul>
+<li><b>样本内选择：</b>修订权重由本段历史选出，存在过拟合风险；阶段3 用 akquant 做 walk-forward 滚动样本外 + 真实交易成本（T+1、涨跌停、印花税、滑点）回测才算数。</li>
+<li><b>重叠收益：</b>3月/6月前向收益按月滚动计算存在序列重叠，t 值偏乐观，实际显著性打折看待。</li>
+<li><b>幸存者偏差：</b>股票池为当前成分股，历史退市/剔除股票不在内，结果整体偏乐观。</li>
+<li><b>超额幅度温和：</b>Q5 相对全池平均的超额约 0.7–0.8%/季（年化约3%），扣除调仓成本后更薄——这是"统计上有效"，不是"暴利策略"。</li>
+<li><b>下一步：</b>阶段3 回测（季度调仓 Top20–30 等权，基准=股票池等权+沪深300）；若样本外达标，再更新 screener/config.py 权重并工程化。</li>
+</ul>
+</div>
+
+<div class="footer">
+数据来源：akshare stock_zh_a_hist_tx（腾讯，日线不复权/后复权）、stock_yjbb_em（东方财富数据中心，2018Q1–2026Q3 业绩报表）、index_stock_cons_csindex（中证指数官网成分股），均于 2026-12-20 取数。财报 PIT 对齐采用法定披露截止日（一季报/年报→5-1，中报→9-1，三季报→11-1）。<br><br>
+<b>免责声明</b>：以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。
+</div>
+</div>
+
+<script>
+var icChart = echarts.init(document.getElementById('chartIC'));
+icChart.setOption({
+  tooltip: { trigger: 'axis' },
+  grid: { left: 50, right: 20, top: 30, bottom: 40 },
+  xAxis: { type: 'category', data: ['现金含量', '市净率PB', '市盈率PE', 'ROE', '营收增速', '净利增速', '毛利率'], axisLabel: { fontSize: 12 } },
+  yAxis: { type: 'value', name: '3月IC（行业中性）' },
+  series: [{
+    type: 'bar',
+    data: [
+      { value: 0.0221, itemStyle: { color: '#c0392b' } },
+      { value: -0.0410, itemStyle: { color: '#1e8449' } },
+      { value: -0.0310, itemStyle: { color: '#1e8449' } },
+      { value: -0.0106, itemStyle: { color: '#b4b2a9' } },
+      { value: 0.0063, itemStyle: { color: '#b4b2a9' } },
+      { value: 0.0004, itemStyle: { color: '#b4b2a9' } },
+      { value: 0.0024, itemStyle: { color: '#b4b2a9' } }
+    ],
+    label: { show: true, position: 'top', formatter: function(p){ return p.value.toFixed(3); }, fontSize: 11 }
+  }]
+});
+
+var qChart = echarts.init(document.getElementById('chartQ'));
+qChart.setOption({
+  title: { text: '修订组合五分层平均收益（3月持有期）', left: 'center', textStyle: { fontSize: 14, fontWeight: 500 } },
+  tooltip: { trigger: 'axis', formatter: function(ps){ return ps[0].name + ': ' + ps[0].value + '%/季'; } },
+  grid: { left: 50, right: 20, top: 50, bottom: 40 },
+  xAxis: { type: 'category', data: ['Q1 最低分', 'Q2', 'Q3', 'Q4', 'Q5 最高分'] },
+  yAxis: { type: 'value', name: '%/季', min: 3 },
+  series: [{
+    type: 'bar',
+    data: [
+      { value: 3.92, itemStyle: { color: '#85B7EB' } },
+      { value: 3.93, itemStyle: { color: '#85B7EB' } },
+      { value: 4.03, itemStyle: { color: '#85B7EB' } },
+      { value: 3.68, itemStyle: { color: '#85B7EB' } },
+      { value: 4.75, itemStyle: { color: '#c0392b' } }
+    ],
+    label: { show: true, position: 'top', formatter: '{c}%', fontSize: 11 }
+  }]
+});
+
+var yearChart = echarts.init(document.getElementById('chartYear'));
+yearChart.setOption({
+  title: { text: '修订组合分年度 IC（3月持有期）', left: 'center', textStyle: { fontSize: 14, fontWeight: 500 } },
+  tooltip: { trigger: 'axis' },
+  grid: { left: 50, right: 20, top: 50, bottom: 40 },
+  xAxis: { type: 'category', data: ['2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026*'] },
+  yAxis: { type: 'value', name: 'IC均值' },
+  series: [{
+    type: 'bar',
+    data: [0.0081, -0.0034, 0.0665, 0.0582, 0.1210, 0.0287, 0.0045, 0.1076],
+    itemStyle: { color: function(p){ return p.value >= 0 ? '#c0392b' : '#1e8449'; } },
+    label: { show: true, position: 'top', formatter: function(p){ return p.value.toFixed(3); }, fontSize: 11 }
+  }]
+});
+
+function toggleYear(){
+  var c = document.getElementById('chartYear');
+  var t = document.getElementById('tableYear');
+  if (c.style.display === 'none') { c.style.display = 'block'; t.style.display = 'none'; yearChart.resize(); }
+  else { c.style.display = 'none'; t.style.display = 'block'; }
+}
+window.addEventListener('resize', function(){ icChart.resize(); qChart.resize(); yearChart.resize(); });
+</script>
+</body>
+</html>

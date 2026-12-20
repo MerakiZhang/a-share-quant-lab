@@ -1,0 +1,9 @@
+{
+  "full_v3_exclude": {
+    "total_return": 3.697366754610777,
+    "annual_return": 0.23989576682884084,
+    "sharpe": 1.0975145879151658,
+    "max_drawdown": -0.2385776914136658,
+    "n_days": 1813
+  }
+}

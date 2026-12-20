@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.log
+research/data/
+screener/cache/
+screener/paper_state.json
+screener/output/*.csv
+research/output/*.csv
+.workbuddy/

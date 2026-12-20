@@ -1,0 +1,11 @@
+# 量化研究环境锁定版本（2026-12-20 验证通过）
+# venv: ~/.local/share/venvs/quant (Python 3.14.4)
+akshare==1.20.81
+akquant==0.4.30
+pandas==3.1.2
+numpy==2.5.5
+pyarrow==26.0.1
+matplotlib==3.11.2
+plotly==7.2.0
+openpyxl==3.1.5
+xlrd==2.0.2
