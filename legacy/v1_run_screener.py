@@ -8,8 +8,12 @@
 """
 import sys
 from datetime import datetime
+from pathlib import Path
 
 import pandas as pd
+
+# v1 已归档（证伪存档）。如需复跑：依赖仍在 screener/ 的 data_layer 与兼容 config shim
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "screener"))
 
 from config import (
     FACTOR_WEIGHTS,
@@ -20,7 +24,7 @@ from config import (
     TOP_N,
 )
 from data_layer import get_spot, get_yjbb
-from factors import rank_score
+from v1_factors import rank_score
 
 
 def merge_universe(spot, yjbb):

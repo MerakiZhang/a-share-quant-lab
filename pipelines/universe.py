@@ -13,9 +13,18 @@ def _constituents_union(indices):
     return df[["code", "name"]]
 
 
-def _listing_dates():
-    """沪深交易所上市日期（次新过滤用）；不可得时返回 None 并告警。"""
+def _listing_dates(max_age_days=30):
+    """沪深交易所上市日期（次新过滤用）。
+
+    缓存 30 天；接口失败时回退过期缓存（防池快照漂移，2026-12-20 曾因此 3073→3137）。
+    彻底不可得时返回 None 并告警。
+    """
+    import time
+
     import akshare as ak
+    cache = D.DATA / "universe" / "listing_dates.parquet"
+    if cache.exists() and time.time() - cache.stat().st_mtime < max_age_days * 86400:
+        return pd.read_parquet(cache).set_index("code")["上市日期"]
     try:
         sh = ak.stock_info_sh_name_code(symbol="主板A股")
         sz = ak.stock_info_sz_name_code(symbol="A股列表")
@@ -31,9 +40,15 @@ def _listing_dates():
         ld = pd.concat(frames, ignore_index=True)
         ld["code"] = ld["code"].astype(str)
         ld["上市日期"] = pd.to_datetime(ld["上市日期"], errors="coerce")
-        return ld.drop_duplicates(subset="code").set_index("code")["上市日期"]
+        ld = ld.drop_duplicates(subset="code")
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        ld.to_parquet(cache, index=False)
+        return ld.set_index("code")["上市日期"]
     except Exception as e:
-        print(f"[universe] 上市日期接口不可用（{type(e).__name__}），次新过滤跳过并明示", flush=True)
+        if cache.exists():
+            print(f"[universe] 上市日期接口失败（{type(e).__name__}），回退过期缓存防池漂移", flush=True)
+            return pd.read_parquet(cache).set_index("code")["上市日期"]
+        print(f"[universe] 上市日期接口不可用（{type(e).__name__}）且无缓存，次新过滤跳过并明示", flush=True)
         return None
 
 

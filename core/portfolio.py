@@ -77,7 +77,13 @@ def rebalance_status(state, today=None):
     return False, "等待首个交易日"
 
 
-def limit_up_codes(codes, price_map):
+def limit_up_codes(codes, price_map, today=None):
+    """执行日封涨停判定：基准必须是执行日之前的收盘价。
+
+    raw 日线若已含执行日当天数据，iloc[-1] 会取到当日收盘，
+    导致涨停股永远判不出来——必须严格取 today 之前的最后一根。
+    """
+    today = pd.Timestamp(today or date.today())
     out = set()
     for c in codes:
         p = price_map.get(c)
@@ -85,7 +91,8 @@ def limit_up_codes(codes, price_map):
         if p is None or not rp.exists():
             continue
         raw = pd.read_parquet(rp).set_index("日期")["收盘"].sort_index()
-        if len(raw) < 2:
+        raw = raw[raw.index < today]
+        if len(raw) < 1:
             continue
         prev = float(raw.iloc[-1])
         if prev <= 0:
@@ -99,7 +106,7 @@ def limit_up_codes(codes, price_map):
 def do_rebalance(pid, state, targets, price_map, cost: CostProfile, today=None):
     today = today or date.today()
     ds = today.isoformat()
-    blocked = limit_up_codes(set(targets) | set(state["holdings"]), price_map)
+    blocked = limit_up_codes(set(targets) | set(state["holdings"]), price_map, today)
     targets = {c: w for c, w in targets.items() if c not in blocked}
     trades = []
     for c, sh in list(state["holdings"].items()):
@@ -138,10 +145,25 @@ def do_rebalance(pid, state, targets, price_map, cost: CostProfile, today=None):
     return state
 
 
+def _last_raw_close(code):
+    """停牌/快照缺失时的估值兜底：最近一根未复权收盘。"""
+    rp = D.market_path(code, "raw")
+    if rp.exists():
+        raw = pd.read_parquet(rp).set_index("日期")["收盘"].sort_index()
+        if len(raw):
+            return float(raw.iloc[-1])
+    return None
+
+
 def mark_to_market(pid, state, price_map, today=None):
     today = today or date.today()
     ds = today.isoformat()
-    nav = state["cash"] + sum(sh * price_map.get(c, 0) for c, sh in state["holdings"].items())
+    nav = state["cash"]
+    for c, sh in state["holdings"].items():
+        p = price_map.get(c)
+        if p is None or pd.isna(p):
+            p = _last_raw_close(c)  # 停牌股沿用前价，而非计 0
+        nav += sh * (p or 0)
     if state["nav"] and state["nav"][-1]["date"] == ds:
         state["nav"][-1]["nav"] = round(nav, 2)
     else:

@@ -71,9 +71,13 @@ def _price_volume(codes, needed):
     return pd.DataFrame.from_dict(rows, orient="index")
 
 
-def screen(pool_id, rule_id, base_rule_id=None, write=True):
+def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None):
+    """spot_df: 可选冻结快照（回归测试用），保证与基准输出同一数据时点。"""
     rule = load_rule(rule_id)
-    spot, spot_meta = D.get_spot()
+    if spot_df is not None:
+        spot, spot_meta = spot_df, {"source": "frozen_fixture", "fetched_at": "fixture"}
+    else:
+        spot, spot_meta = D.get_spot()
     rq = latest_report_date()
     yjbb = D.get_yjbb(rq)
     uni = resolve(pool_id)
@@ -97,6 +101,14 @@ def screen(pool_id, rule_id, base_rule_id=None, write=True):
         (ocf_ttm[c] / eps_ttm[c]) if (eps_ttm.get(c) and eps_ttm[c] > 0 and ocf_ttm.get(c) is not None) else float("nan")
         for c in df["代码"]
     ]
+
+    # PE 口径守卫：东财快照 PE 为动态（年化）口径，与研究/腾讯 TTM 口径不一致。
+    # 东财来源时用 价格/EPS_TTM 重算，保证 pe_ttm 因子口径恒定（腾讯来源已是 TTM，不动）。
+    if "东财" in str(spot_meta.get("source", "")):
+        e = pd.Series([eps_ttm.get(c) for c in df["代码"]], index=df.index)
+        pe_calc = df["price"] / e.where(e > 0)
+        df["pe"] = pe_calc.where(pe_calc.notna(), df["pe"])
+        df["pe_ttm"] = df["pe"]
 
     f = rule.filters
     if f.get("exclude_st", True):
