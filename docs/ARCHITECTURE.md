@@ -11,7 +11,7 @@
 ```
 core/        引擎层（池/规则无关）：schema / data仓库 / factors / pipeline / portfolio / monitor
 config/      声明式配置（扩展只改这里）：pools / rules / costs / portfolios.yaml
-pipelines/   薄CLI：universe / screen / fetch / build_tax_bars / migrate_data / regression_lm / run_daily
+pipelines/   薄CLI：universe / screen / fetch / update_data / build_tax_bars / migrate_data / regression_lm / run_daily
 data/        统一仓库（gitignore）：market/{code}/{raw,hfq,hfq_tax} · fundamentals · index · universe/{pool}/{date} · panels/{pool} · spot
 research/    研究产物：{rule或pool}/PREREG.md + 验证/回测脚本与结果
 portfolios/  组合状态与净值（state.json gitignore）
@@ -25,6 +25,8 @@ tests/       单元测试 + 回归
 **加池子**：`config/pools/新yaml` → `python pipelines/fetch.py --pool 新池 --tax`（增量拉数）→ `pipelines/panel`（建面板）
 **加规则**：先写 `research/{rule}/PREREG.md`（假设先于检验）→ `config/rules/新yaml`（status: proposed）→ 验证/WF/回测 → 达标改 validated → `portfolios.yaml` 加组合行
 **日常运行**：`python pipelines/run_daily.py`（全部组合：筛选→窗口内调仓→净值→监测）
+
+**数据更新**：`python pipelines/update_data.py --workers 5`（检查新鲜度→指数/快照/分红刷新→日线增量续尾到最新交易日→税务行情重建→池快照存档）；`--check-only` 只检查不下载。续尾带重叠校验：复权基准漂移或长期停牌无重叠时自动全量重拉，防拼接错误。
 
 ## 关键机制
 1. **因子规范名**：pe_ttm（实盘快照PE映射）、cash_quality/cash_quality_ttm 等，见 core/factors.py FACTOR_META

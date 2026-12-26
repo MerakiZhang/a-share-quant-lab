@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT))
 from core import data as D  # noqa: E402
 
 
-def build_tax_bars(codes=None):
+def build_tax_bars(codes=None, force=False):
     div = pd.read_parquet(D.fundamental_path("dividends"))
     if codes is None:
         codes = [p.name for p in (D.DATA / "market").iterdir() if p.is_dir()]
@@ -18,7 +18,7 @@ def build_tax_bars(codes=None):
     for code in codes:
         out = D.market_path(code, "hfq_tax")
         hp, rp = D.market_path(code, "hfq"), D.market_path(code, "raw")
-        if out.exists() or not hp.exists():
+        if (out.exists() and not force) or not hp.exists():
             continue
         hfq = pd.read_parquet(hp).rename(columns=str.lower)
         if not rp.exists():

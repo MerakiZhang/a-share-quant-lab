@@ -160,31 +160,36 @@ def _tx_symbol(code):
     return ("sh" if code.startswith(("60", "68")) else "sz") + code
 
 
-def fetch_hist(code, kind, start="20180101", end=None):
-    """kind: raw(不复权,仅收盘/换手) | hfq(完整OHLCV) | hfq_tax(由hfq+分红构建)"""
-    p = market_path(code, kind)
-    if p.exists():
-        return pd.read_parquet(p)
-    end = end or datetime.now().strftime("%Y%m%d")
+def _fetch_hist_range(code, kind, start, end):
+    """按日期区间取日线并归一化列名。raw: 日期/收盘/换手率；hfq: date/OHLCV。"""
     adjust = "" if kind == "raw" else "hfq"
     try:
         df = fetch_retry(ak.stock_zh_a_hist_tx, symbol=_tx_symbol(code),
                          start_date=start, end_date=end, adjust=adjust)
         df = df.rename(columns={"date": "日期", "close": "收盘", "turnover": "换手率"})
         df["日期"] = pd.to_datetime(df["日期"])
-        df["换手率"] = pd.to_numeric(df["换手率"], errors="coerce") * 100
-        if kind == "raw":
-            df = df[["日期", "收盘", "换手率"]]
+        df["换手率"] = pd.to_numeric(df["换手率"], errors="coerce") * 100  # 腾讯为小数
     except Exception:
         df = fetch_retry(ak.stock_zh_a_hist_em, symbol=code, period="daily",
                          start_date=start, end_date=end, adjust=adjust)
-        df["日期"] = pd.to_datetime(df["日期"])
-        if kind == "raw":
-            df = df[["日期", "收盘", "换手率"]]
+        df = df.rename(columns={"开盘": "open", "最高": "high", "最低": "low",
+                                "收盘": "close", "成交量": "volume", "换手率": "turnover"})
+        df["日期"] = pd.to_datetime(df["日期"])  # 东财换手率已是百分数
+    if kind == "raw":
+        df = df.rename(columns={"date": "日期", "close": "收盘", "turnover": "换手率"})
+        return df[["日期", "收盘", "换手率"]]
+    df = df.rename(columns={"日期": "date", "收盘": "close"})
+    return df[["date", "open", "high", "low", "close", "volume"]]
+
+
+def fetch_hist(code, kind, start="20180101", end=None):
+    """kind: raw(不复权,仅收盘/换手) | hfq(完整OHLCV) | hfq_tax(由hfq+分红构建)"""
+    p = market_path(code, kind)
+    if p.exists():
+        return pd.read_parquet(p)
+    end = end or datetime.now().strftime("%Y%m%d")
+    df = _fetch_hist_range(code, kind, start, end)
     p.parent.mkdir(parents=True, exist_ok=True)
-    if kind != "raw":
-        df = df.rename(columns={"日期": "date", "收盘": "close", "换手率": "turnover"})
-        df = df[["date", "open", "high", "low", "close", "volume"]]
     df.to_parquet(p, index=False)
     time.sleep(THROTTLE)
     return df
@@ -257,3 +262,167 @@ def trading_calendar(bars):
     for df in bars.values():
         all_dates.update(df["date"].tolist())
     return pd.DatetimeIndex(sorted(all_dates))
+
+
+# ---------- 新鲜度检查 + 增量更新 ----------
+def last_local_date(code, kind):
+    p = market_path(code, kind)
+    if not p.exists():
+        return None
+    dc = "日期" if kind == "raw" else "date"
+    return pd.to_datetime(pd.read_parquet(p, columns=[dc])[dc]).max()
+
+
+def check_freshness(codes, kinds=("raw", "hfq"), target_date=None):
+    """只读检查：各 kind 的本地最新日期分布与落后 target 的数量。"""
+    from collections import Counter
+    rep = {}
+    for k in kinds:
+        dc = "日期" if k == "raw" else "date"
+        cnt, stale = Counter(), []
+        for c in codes:
+            last = last_local_date(c, k)
+            if last is None:
+                cnt["missing"] += 1
+                stale.append(c)
+                continue
+            cnt[str(last.date())] += 1
+            if target_date is not None and last < pd.Timestamp(target_date):
+                stale.append(c)
+        rep[k] = {"top_last_dates": dict(cnt.most_common(5)),
+                  "stale_count": len(stale), "stale_codes": stale}
+    return rep
+
+
+def update_hist(code, kind, target_date, overlap_days=10):
+    """增量续尾到 target_date。
+
+    安全机制：取回重叠窗口（last-overlap ~ target），与本地重叠日收盘价比对；
+    偏差 > 0.01%（复权基准漂移/数据修订）或无重叠（长期停牌）→ 全量重拉。
+    返回状态：fresh / updated / refetched / fetched_full / no_new。
+    """
+    p = market_path(code, kind)
+    target = pd.Timestamp(target_date)
+    if not p.exists():
+        fetch_hist(code, kind, end=target.strftime("%Y%m%d"))
+        return "fetched_full"
+    dc = "日期" if kind == "raw" else "date"
+    cc = "收盘" if kind == "raw" else "close"
+    old = pd.read_parquet(p)
+    old[dc] = pd.to_datetime(old[dc])
+    last = old[dc].max()
+    if last >= target:
+        return "fresh"
+    start = (last - pd.Timedelta(days=overlap_days)).strftime("%Y%m%d")
+    new = _fetch_hist_range(code, kind, start, target.strftime("%Y%m%d"))
+    if len(new) == 0:
+        return "no_new"  # 区间无行情（停牌/退市）
+    new[dc] = pd.to_datetime(new[dc])
+    ov = new[new[dc] <= last]
+    need_full = len(ov) == 0
+    if not need_full:
+        m = old.merge(ov, on=dc, suffixes=("_o", "_n"))
+        denom = m[f"{cc}_o"].abs().clip(lower=1e-9)
+        need_full = bool(((m[f"{cc}_o"] - m[f"{cc}_n"]).abs() / denom > 1e-4).any())
+    if need_full:
+        full = _fetch_hist_range(code, kind, "20180101", target.strftime("%Y%m%d"))
+        full[dc] = pd.to_datetime(full[dc])
+        full = full.drop_duplicates(subset=dc, keep="last").sort_values(dc)
+        full.to_parquet(p, index=False)
+        return "refetched"
+    merged = pd.concat([old, new[new[dc] > last]], ignore_index=True)
+    merged = merged.drop_duplicates(subset=dc, keep="last").sort_values(dc)
+    merged.to_parquet(p, index=False)
+    return "updated"
+
+
+def update_market(codes, kinds=("raw", "hfq"), target_date=None, workers=5, log=None):
+    """并发增量更新。返回 (状态统计, 各kind变更代码, 失败清单)。"""
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    if target_date is None:
+        idx = pd.read_parquet(index_path("000300"))
+        col = "日期" if "日期" in idx.columns else "date"
+        target_date = pd.to_datetime(idx[col]).max()
+    target_date = pd.Timestamp(target_date)
+    todo = []
+    for c in codes:
+        for k in kinds:
+            last = last_local_date(c, k)
+            if last is None or last < target_date:
+                todo.append((c, k))
+    print(f"[更新] 目标交易日 {target_date.date()}，需求 {len(codes)*len(kinds)}，待更新 {len(todo)}，并发 {workers}", flush=True)
+    stats, changed, failed = {}, {k: [] for k in kinds}, []
+    cur_workers = workers
+    for start in range(0, len(todo), 200):
+        chunk = todo[start:start + 200]
+        chunk_failed = 0
+        with ThreadPoolExecutor(max_workers=cur_workers) as ex:
+            futs = {ex.submit(update_hist, c, k, target_date): (c, k) for c, k in chunk}
+            for fut in as_completed(futs):
+                c, k = futs[fut]
+                try:
+                    st = fut.result()
+                    stats[st] = stats.get(st, 0) + 1
+                    if st in ("updated", "refetched", "fetched_full"):
+                        changed[k].append(c)
+                except Exception as e:
+                    chunk_failed += 1
+                    failed.append({"code": c, "kind": k, "error": str(e)[:120]})
+        rate = chunk_failed / len(chunk)
+        if rate > 0.10:
+            cur_workers = max(1, cur_workers // 2)
+            print(f"[调速] 失败率 {rate*100:.0f}%，并发降至 {cur_workers}", flush=True)
+        elif rate == 0 and cur_workers < workers:
+            cur_workers += 1
+        done = min(start + 200, len(todo))
+        print(f"[进度] {done}/{len(todo)}，失败 {len(failed)}，状态 {stats}", flush=True)
+        if log:
+            Path(log).write_text(json.dumps(
+                {"target": str(target_date.date()), "done": done, "total": len(todo),
+                 "stats": stats, "failed": failed[-50:]}, ensure_ascii=False))
+    print(f"[更新] 完成：{stats}，失败 {len(failed)}", flush=True)
+    return stats, changed, failed
+
+
+def update_index(code):
+    """指数增量：csindex 续尾，sina 全量刷新（无日期参数）。"""
+    p = index_path(code)
+    if not p.exists():
+        return get_index(code)
+    old = pd.read_parquet(p)
+    col = "日期" if "日期" in old.columns else "date"
+    old[col] = pd.to_datetime(old[col])
+    last = old[col].max()
+    end = datetime.now().strftime("%Y%m%d")
+    if code.upper().startswith("H") or code in ("932000", "000852"):
+        new = fetch_retry(ak.index_hist_csindex, symbol=code,
+                          start_date=(last - pd.Timedelta(days=7)).strftime("%Y%m%d"), end_date=end)
+        new[col] = pd.to_datetime(new[col])
+        merged = pd.concat([old, new[new[col] > last]], ignore_index=True)
+        merged = merged.drop_duplicates(subset=col, keep="last").sort_values(col)
+    else:
+        merged = fetch_retry(ak.index_zh_daily_sina,
+                             symbol=("sh" if code.startswith(("0", "8")) else "sz") + code)
+        merged[col] = pd.to_datetime(merged[col])
+    merged.to_parquet(p, index=False)
+    return merged
+
+
+def rebuild_dividends(refresh=()):
+    """重拉指定财报期分红方案（refresh），汇总全部 fhps 重建 dividends.parquet。"""
+    for q in refresh:
+        df = fetch_retry(ak.stock_fhps_em, date=q)
+        df.to_parquet(fundamental_path(f"fhps_{q}"), index=False)
+        time.sleep(1.0)
+    frames = [pd.read_parquet(p) for p in sorted(DATA.joinpath("fundamentals").glob("fhps_*.parquet"))]
+    all_df = pd.concat(frames, ignore_index=True)
+    all_df["代码"] = all_df["代码"].astype(str)
+    div = all_df[["代码", "名称", "现金分红-现金分红比例", "除权除息日", "方案进度", "股权登记日"]].copy()
+    div = div.rename(columns={"现金分红-现金分红比例": "dps10", "除权除息日": "ex_date"})
+    div["dps"] = pd.to_numeric(div["dps10"], errors="coerce") / 10.0
+    div["ex_date"] = pd.to_datetime(div["ex_date"], errors="coerce")
+    div = div.dropna(subset=["ex_date", "dps"])
+    div = div[div["dps"] > 0].drop_duplicates(subset=["代码", "ex_date"], keep="last")
+    div.to_parquet(fundamental_path("dividends"), index=False)
+    print(f"[分红] 重建 {len(div)} 个除息事件，最新除息日 {div['ex_date'].max().date()}", flush=True)
+    return div
