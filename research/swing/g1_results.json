@@ -1,0 +1,35 @@
+{
+  "S1_rev5_h5": {
+    "holding_days": 5,
+    "n_samples": 366,
+    "aligned_ic": 0.0322,
+    "ir": 0.352,
+    "positive_rate": 0.637,
+    "top_quintile_gross_per_hold": 0.00194,
+    "cost_roundtrip": 0.0075,
+    "gross_covers_cost": false,
+    "gate_ic_ir": true
+  },
+  "S2_rev10_h10": {
+    "holding_days": 10,
+    "n_samples": 182,
+    "aligned_ic": 0.0384,
+    "ir": 0.434,
+    "positive_rate": 0.709,
+    "top_quintile_gross_per_hold": 0.00313,
+    "cost_roundtrip": 0.0075,
+    "gross_covers_cost": false,
+    "gate_ic_ir": true
+  },
+  "S3_rev20_lowvol_h10": {
+    "holding_days": 10,
+    "n_samples": 182,
+    "aligned_ic": 0.0755,
+    "ir": 0.822,
+    "positive_rate": 0.808,
+    "top_quintile_gross_per_hold": 0.00485,
+    "cost_roundtrip": 0.0075,
+    "gross_covers_cost": false,
+    "gate_ic_ir": true
+  }
+}
