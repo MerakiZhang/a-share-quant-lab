@@ -59,6 +59,7 @@ class PortfolioDef:
     capital: float = 1_000_000
     start: str = ""
     base_rule: str = ""    # 兼容旧实现的因子完整性基础规则（可选）
+    top_n: int = 0         # 组合级持仓数覆盖（0=用规则top_n）；规则研究规格不变，执行层切头部
 
 
 def _load(path):

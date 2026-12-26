@@ -1,17 +1,21 @@
 # 组合实例清单：加组合 = 加一行
-- id: lm_v2_paper
-  pool: lm300500
-  rule: lm_value_v2
-  capital: 1000000
-  start: "2026-12-20"
+# top_n: 组合级持仓数覆盖（0/缺省=用规则top_n）。规则研究规格不变，执行层切头部。
+# 2026-12-26 用户决策：总共只持 5 只 = lm_v3 选 2 + sc_v1 选 3；lm_v2 退役归档（状态保留 portfolios/lm_v2_paper/）
+#- id: lm_v2_paper        # 已退役：与 v3 头部高度重合，5 只方案下不再并行
+#  pool: lm300500
+#  rule: lm_value_v2
+#  capital: 1000000
+#  start: "2026-12-20"
 - id: lm_v3_paper
   pool: lm300500
   rule: lm_value_v3
   capital: 1000000
   start: "2026-12-20"
   base_rule: lm_value_v2    # 兼容旧v3实现的因子完整性过滤
+  top_n: 2
 - id: sc_v1_paper
   pool: sc_liq
   rule: sc_lowturn_v1
   capital: 1000000
   start: "2026-12-20"
+  top_n: 3

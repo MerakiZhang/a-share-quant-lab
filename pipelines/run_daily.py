@@ -30,9 +30,10 @@ def main():
     cache = {}
     for pdef in pdefs:
         print(f"\n==== {pdef.id} ({pdef.pool} × {pdef.rule}) ====")
-        key = (pdef.pool, pdef.rule, pdef.base_rule)
+        key = (pdef.pool, pdef.rule, pdef.base_rule, pdef.top_n)
         if key not in cache:
-            cache[key] = screen(pdef.pool, pdef.rule, pdef.base_rule or None)
+            cache[key] = screen(pdef.pool, pdef.rule, pdef.base_rule or None,
+                                top_n=pdef.top_n or None)
         out = cache[key]
         state = P.load_state(pdef.id) or P.init_state(pdef)
         ok, msg = P.rebalance_status(state, date.today())

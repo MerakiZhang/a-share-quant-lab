@@ -228,7 +228,8 @@ def limit_up_closed(code, date, raw_close):
 
 
 def build_schedule(panel, rule, calendar, raw_close, start=None, end=None,
-                   weights_override=None, equal_weight=False):
+                   weights_override=None, equal_weight=False, top_n=None):
+    n = top_n or rule.top_n
     months = QUARTER_MONTHS if rule.rebalance == "quarterly" else set(range(1, 13))
     factors = weights_override or rule.factors
     lb = [f for f in factors if f in rule.lower_better]
@@ -246,18 +247,18 @@ def build_schedule(panel, rule, calendar, raw_close, start=None, end=None,
             targets = {c: 1.0 / len(cs) for c in cs["code"]}
         else:
             tmp = RuleDef(id=rule.id, factors=factors, lower_better=lb,
-                          financials=rule.financials, neutralize=rule.neutralize, top_n=rule.top_n)
+                          financials=rule.financials, neutralize=rule.neutralize, top_n=n)
             d = apply_rule_score(cs, tmp).dropna(subset=["score"])
-            if len(d) < rule.top_n:
+            if len(d) < n:
                 continue
             d = d.sort_values("score", ascending=False)
             targets = {}
             for row in d.itertuples(index=False):
-                if len(targets) >= rule.top_n:
+                if len(targets) >= n:
                     break
                 if limit_up_closed(row.code, exec_date, raw_close):
                     continue
-                targets[row.code] = 1.0 / rule.top_n
+                targets[row.code] = 1.0 / n
         schedule[exec_date.strftime("%Y-%m-%d")] = targets
     return schedule
 

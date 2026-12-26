@@ -71,9 +71,10 @@ def _price_volume(codes, needed):
     return pd.DataFrame.from_dict(rows, orient="index")
 
 
-def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None):
-    """spot_df: 可选冻结快照（回归测试用），保证与基准输出同一数据时点。"""
+def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None, top_n=None):
+    """spot_df: 可选冻结快照（回归测试用）；top_n: 组合级持仓数覆盖（缺省用规则值）。"""
     rule = load_rule(rule_id)
+    n = top_n or rule.top_n
     if spot_df is not None:
         spot, spot_meta = spot_df, {"source": "frozen_fixture", "fetched_at": "fixture"}
     else:
@@ -135,8 +136,8 @@ def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None):
 
     scored = apply_rule_score(df, rule).dropna(subset=["score"])
     scored = scored.sort_values("score", ascending=False).reset_index(drop=True)
-    top = scored.head(rule.top_n)
-    targets = {r["代码"]: 1.0 / rule.top_n for _, r in top.iterrows()}
+    top = scored.head(n)
+    targets = {r["代码"]: 1.0 / n for _, r in top.iterrows()}
 
     if write and len(top):
         from core.schema import ROOT
@@ -147,7 +148,7 @@ def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None):
         p = ROOT / "reports" / f"{pool_id}_{rule_id}_candidates_{datetime.now().strftime('%Y%m%d')}.csv"
         p.parent.mkdir(parents=True, exist_ok=True)
         out.to_csv(p, index=False, encoding="utf-8-sig")
-        print(f"[screen:{pool_id}/{rule_id}] 可打分 {len(scored)} -> Top{rule.top_n}，CSV: {p}", flush=True)
+        print(f"[screen:{pool_id}/{rule_id}] 可打分 {len(scored)} -> Top{n}，CSV: {p}", flush=True)
     return {"targets": targets, "top": top, "universe": df, "rule": rule,
             "meta": {"report_q": rq, "spot": spot_meta}}
 

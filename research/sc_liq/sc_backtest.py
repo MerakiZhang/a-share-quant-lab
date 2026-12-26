@@ -78,7 +78,8 @@ def train_weights(panel, train_end):
     return {f: s["ir"] / tot for f, s in picked.items()}, stats
 
 
-def build_schedule(panel, weights, calendar, raw_close, start=None, end=None, equal_weight=False):
+def build_schedule(panel, weights, calendar, raw_close, start=None, end=None, equal_weight=False, top_n=None):
+    n = top_n or TOP_N
     schedule = {}
     for t, cs in panel.groupby("date"):
         if t.month not in QUARTERS:
@@ -93,17 +94,17 @@ def build_schedule(panel, weights, calendar, raw_close, start=None, end=None, eq
             targets = {c: 1.0 / len(cs) for c in cs["code"]}
         else:
             d = cs.dropna(subset=list(weights))
-            if len(d) < TOP_N:
+            if len(d) < n:
                 continue
             d = d.assign(score=score_cs(d, weights)).dropna(subset=["score"])
             d = d.sort_values("score", ascending=False)
             targets = {}
             for row in d.itertuples(index=False):
-                if len(targets) >= TOP_N:
+                if len(targets) >= n:
                     break
                 if PL.limit_up_closed(row.code, exec_date, raw_close):
                     continue
-                targets[row.code] = 1.0 / TOP_N
+                targets[row.code] = 1.0 / n
         schedule[exec_date.strftime("%Y-%m-%d")] = targets
     return schedule
 
