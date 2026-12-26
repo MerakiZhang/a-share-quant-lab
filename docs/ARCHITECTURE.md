@@ -11,7 +11,7 @@
 ```
 core/        引擎层（池/规则无关）：schema / data仓库 / factors / filters(筛选口径共用) / pipeline / portfolio / monitor
 config/      声明式配置（扩展只改这里）：pools / rules / costs / portfolios.yaml
-pipelines/   薄CLI：universe / screen / fetch / update_data / build_tax_bars / migrate_data / regression_lm / run_daily / reweight
+pipelines/   薄CLI：universe / screen / fetch / update_data / build_tax_bars / migrate_data / regression_lm / run_daily / reweight / rebuild_panel
 data/        统一仓库（gitignore）：market/{code}/{raw,hfq,hfq_tax} · fundamentals · index · calendar(交易日历) · universe/{pool}/{date} · panels/{pool} · spot
 research/    研究产物：{rule或pool}/PREREG.md + 验证/回测脚本与结果
 portfolios/  组合状态与净值（state.json gitignore）
@@ -22,7 +22,7 @@ tests/       单元测试 + 回归
 ```
 
 ## 扩展工作流
-**加池子**：`config/pools/新yaml` → `python pipelines/fetch.py --pool 新池 --tax`（增量拉数）→ `pipelines/panel`（建面板）
+**加池子**：`config/pools/新yaml` → `python pipelines/fetch.py --pool 新池 --tax`（增量拉数）→ `python pipelines/rebuild_panel.py --pool 新池`（建面板+扩展因子列）
 **加规则**：先写 `research/{rule}/PREREG.md`（假设先于检验）→ `config/rules/新yaml`（status: proposed）→ 验证/WF/回测 → 达标改 validated → `portfolios.yaml` 加组合行
 **日常运行**：`python pipelines/run_daily.py`（全部组合：筛选→窗口内调仓→净值→监测；启动自动刷新交易日历与行情快照；熔断触发时自动暂停调仓；**调仓信号用 T-1 收盘数据**，非窗口预览用最新收盘）
 
@@ -40,11 +40,12 @@ tests/       单元测试 + 回归
 7. **筛选口径共用**：core/filters.py 同时供生产 screen 与研究回测，杜绝"验证口径≠生产口径"；
 8. **信号时点**：调仓日信号取 T-1 收盘（screen asof_date），非窗口预览取最新交易日收盘
 
-## 当前轨道
+## 当前轨道（2026-12-26 起：两池各 5 只 · 季度）
 | 池 | 规则 | 状态 | 组合（各100万，2027-01-04首调） |
 |---|---|---|---|
-| lm300500 | lm_value_v3 | paper | lm_v3_paper（2只·月度） |
-| sc_liq（~3037只） | sc_lowturn_v1（双护栏） | paper | sc_v1_paper（3只·季度） |
+| lm300500（800只） | lm_liq_v1：非流动性+低成交额（候选，非严格预注册） | candidate | lm_liq_paper（5只·季度） |
+| sc_liq（3037只） | sc_lowturn_v1：6因子+双护栏（价格≥3/EPS≥0.05） | paper | sc_v1_paper（5只·季度） |
+| lm300500 | lm_value_v3 | retired | 已停用（口径对齐后无样本外超额） |
 | lm300500 | lm_value_v2 | retired | 已归档（与v3头部重合） |
 
 ## 运行环境

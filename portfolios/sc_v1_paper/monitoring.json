@@ -1,46 +1,46 @@
 {
   "portfolio": "sc_v1_paper",
-  "checked_at": "2026-12-26T15:27:00",
+  "checked_at": "2026-12-26T16:23:39",
   "factor_ic": {
     "turnover_20d": {
-      "ic_mean": -0.1264,
-      "aligned_mean": 0.1264,
-      "aligned_ir": 0.88,
+      "ic_mean": -0.1285,
+      "aligned_mean": 0.1285,
+      "aligned_ir": 0.89,
       "n_months": 12,
       "status": "ok"
     },
     "vol_60d": {
-      "ic_mean": -0.1383,
-      "aligned_mean": 0.1383,
-      "aligned_ir": 0.803,
+      "ic_mean": -0.1376,
+      "aligned_mean": 0.1376,
+      "aligned_ir": 0.796,
       "n_months": 12,
       "status": "ok"
     },
     "pb": {
-      "ic_mean": -0.1283,
-      "aligned_mean": 0.1283,
-      "aligned_ir": 1.102,
+      "ic_mean": -0.1261,
+      "aligned_mean": 0.1261,
+      "aligned_ir": 1.054,
       "n_months": 12,
       "status": "ok"
     },
     "cash_quality_ttm": {
-      "ic_mean": 0.034,
-      "aligned_mean": 0.034,
-      "aligned_ir": 1.038,
+      "ic_mean": 0.0324,
+      "aligned_mean": 0.0324,
+      "aligned_ir": 0.964,
       "n_months": 12,
       "status": "ok"
     },
     "reversal_20d": {
-      "ic_mean": -0.0812,
-      "aligned_mean": 0.0812,
-      "aligned_ir": 0.746,
+      "ic_mean": -0.0825,
+      "aligned_mean": 0.0825,
+      "aligned_ir": 0.753,
       "n_months": 12,
       "status": "ok"
     },
     "size": {
-      "ic_mean": -0.0792,
-      "aligned_mean": 0.0792,
-      "aligned_ir": 0.566,
+      "ic_mean": -0.0754,
+      "aligned_mean": 0.0754,
+      "aligned_ir": 0.522,
       "n_months": 12,
       "status": "ok"
     }

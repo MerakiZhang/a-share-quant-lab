@@ -40,6 +40,9 @@ def rolling_ic(pool_id, factors, rule=None):
     recent = recent[recent["date"].dt.month.isin((3, 6, 9, 12))]  # 不重叠季末采样（与验证口径一致）
     out = {}
     for f, lb in factors.items():
+        if f not in panel.columns:  # 防面板重建缺列导致 run_daily 崩溃（如 lm 面板缺扩展因子列）
+            out[f] = {"status": "no_data(面板缺该因子列)"}
+            continue
         ics = []
         for t, cs in recent.groupby("date"):
             d = cs[[f, "fwd_ret_3m", "industry"]].dropna(subset=[f, "fwd_ret_3m"])

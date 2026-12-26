@@ -344,5 +344,57 @@ class TestSmallCashMinCommission(unittest.TestCase):
         self.assertGreaterEqual(state["cash"], 0.0)
 
 
+class TestAsofMarketCap(unittest.TestCase):
+    """asof 重建的 market_cap 必须用流通市值代理（price*vol/turnover），与研究面板 size 同口径。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        n = 70
+        dates = pd.bdate_range("2026-08-01", periods=n)
+        raw = pd.DataFrame({"日期": dates, "收盘": 10.0, "换手率": 2.0})
+        hfq = pd.DataFrame({"date": dates, "open": 10.0, "high": 10.0, "low": 10.0,
+                            "close": 10.0, "volume": 1_000_000.0})
+        raw.to_parquet(self.dir / "999999_raw.parquet", index=False)
+        hfq.to_parquet(self.dir / "999999_hfq.parquet", index=False)
+        self._patch = unittest.mock.patch(
+            "core.data.market_path", lambda code, kind: self.dir / f"{code}_{kind}.parquet")
+        self._patch.start()
+
+    def tearDown(self):
+        self._patch.stop()
+        self._tmp.cleanup()
+
+    def test_float_mcap_proxy_matches_panel_formula(self):
+        from pipelines.screen import _asof_market
+        ref = "2026-11-06"
+        df = _asof_market(["999999"], ref, {"999999": 1e9},
+                          {"size", "amount_20d", "amihud_20d"})
+        row = df.loc["999999"]
+        # 流通市值代理 = 10 * (1e6 / (2/100)) = 5e8；若误用总市值会是 10*1e9=1e10
+        self.assertAlmostEqual(float(row["market_cap"]), 5e8, places=0)
+        self.assertAlmostEqual(float(row["size"]), 5e8, places=0)
+
+
+class TestMonitorMissingColumn(unittest.TestCase):
+    """面板缺因子列时监测应降级标记 no_data，而不是崩溃。"""
+
+    def test_missing_factor_column_degrades(self):
+        import core.monitor as M
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "panel.parquet"
+            pd.DataFrame({"date": pd.to_datetime(["2026-11-30"] * 3),
+                          "code": ["000001", "000002", "000003"],
+                          "industry": ["银行", "制造", "制造"],
+                          "fwd_ret_3m": [0.01, 0.02, -0.01]}).to_parquet(p, index=False)
+            orig = M.D.panel_path
+            M.D.panel_path = lambda pool: p
+            try:
+                out = M.rolling_ic("x", {"amihud_20d": False}, rule=None)
+            finally:
+                M.D.panel_path = orig
+        self.assertIn("no_data", out["amihud_20d"]["status"])
+
+
 if __name__ == "__main__":
     unittest.main()

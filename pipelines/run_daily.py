@@ -43,6 +43,10 @@ def main():
     pdefs = load_portfolios()
     if args.portfolio:
         pdefs = [p for p in pdefs if p.id == args.portfolio]
+        if not pdefs:
+            ids = [p.id for p in load_portfolios()]
+            print(f"[参数] 未找到组合 {args.portfolio}；当前组合: {ids}", flush=True)
+            return
 
     today = P.asof_trading_day()
     is_live_day = (today == date.today())  # 仅当"今天本身是交易日"才允许调仓（周末/节假日只看净值）

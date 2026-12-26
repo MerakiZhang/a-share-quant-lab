@@ -1,6 +1,6 @@
 {
   "portfolio": "lm_liq_paper",
-  "checked_at": "2026-12-26T15:26:38",
+  "checked_at": "2026-12-26T16:23:08",
   "factor_ic": {
     "amihud_20d": {
       "ic_mean": 0.0346,
@@ -18,7 +18,7 @@
     }
   },
   "circuit_breaker": {
-    "status": "no_paper_history",
+    "status": "insufficient_history",
     "consecutive_underperform": 0
   },
   "warnings": [],

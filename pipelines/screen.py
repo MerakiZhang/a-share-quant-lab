@@ -106,10 +106,14 @@ def _asof_market(codes, ref, shares_map, pv_needed):
         price = float(r["收盘"].iloc[-1])
         to_series = r.set_index("日期")["换手率"].dropna()
         vol = float(h["volume"].iloc[-1])
+        # 市值口径与研究面板一致：流通市值代理 = 收盘价 ×（成交量 / 换手率）——与面板 size 同公式。
+        # （2026-12-26 第三轮审核：生产此前用总市值、研究用流通市值代理，小盘约 4.7% 股票边界不一致）
+        t_last = float(to_series.iloc[-1]) if len(to_series) else float("nan")
+        fm = price * (vol / (t_last / 100.0)) if (t_last and t_last > 0 and vol and vol > 0) else float("nan")
         row = {"price": price,
                "amount": price * vol if vol and vol > 0 else float("nan")}
         sh = shares_map.get(c)
-        row["market_cap"] = price * sh if (sh and sh > 0) else float("nan")
+        row["market_cap"] = float(fm) if pd.notna(fm) else (price * sh if (sh and sh > 0) else float("nan"))
         close = h.set_index("date")["close"]
         if len(close) >= 61 and len(to_series) >= 21:
             ret = close.pct_change()
@@ -120,8 +124,7 @@ def _asof_market(codes, ref, shares_map, pv_needed):
             if "vol_60d" in pv_needed:
                 row["vol_60d"] = float(ret.iloc[-60:].std())
             if "size" in pv_needed:
-                t = float(to_series.iloc[-1])
-                row["size"] = price * (vol / (t / 100)) if (t > 0 and vol > 0) else float("nan")
+                row["size"] = row["market_cap"]  # 同公式：流通市值代理（与研究面板 size 对齐）
             if "amount_20d" in pv_needed or "amihud_20d" in pv_needed:
                 rc = r.set_index("日期")["收盘"].reindex(close.index)
                 amt = (rc * h.set_index("date")["volume"]).astype(float)
