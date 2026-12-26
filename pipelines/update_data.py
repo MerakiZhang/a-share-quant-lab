@@ -37,6 +37,23 @@ def main():
     ap.add_argument("--skip-dividends", action="store_true")
     args = ap.parse_args()
 
+    # --check-only：严格只读——不联网、不写文件，仅用本地指数日期与本地清单检查新鲜度
+    if args.check_only:
+        idx = pd.read_parquet(D.index_path("000300"))
+        col = "日期" if "日期" in idx.columns else "date"
+        target = pd.to_datetime(idx[col]).max()
+        print(f"[目标] 最新交易日 {target.date()}（本地指数，不联网）", flush=True)
+        if args.pool:
+            up = D.universe_path(args.pool)
+            codes = pd.read_parquet(up)["code"].astype(str).tolist() if up is not None else []
+        else:
+            codes = sorted(p.name for p in (D.DATA / "market").iterdir() if p.is_dir())
+        rep = D.check_freshness(codes, kinds=("raw", "hfq", "hfq_tax"), target_date=target)
+        for k, v in rep.items():
+            print(f"[检查] {k}: 落后 {v['stale_count']}/{len(codes)}，最新日期分布 {v['top_last_dates']}", flush=True)
+        print("[check-only] 检查完毕（只读，未联网、未写入）", flush=True)
+        return
+
     # 1. 指数续尾 → 最新交易日；同时刷新前瞻交易日历（窗口判定用）
     try:
         cal = D.update_trade_calendar()
@@ -72,9 +89,6 @@ def main():
     rep = D.check_freshness(codes, kinds=("raw", "hfq", "hfq_tax"), target_date=target)
     for k, v in rep.items():
         print(f"[检查] {k}: 落后 {v['stale_count']}/{len(codes)}，最新日期分布 {v['top_last_dates']}", flush=True)
-    if args.check_only:
-        print("[check-only] 检查完毕，未下载", flush=True)
-        return
 
     # 5. 日线增量续尾
     log = ROOT / "reports" / f"update_{date.today().strftime('%Y%m%d')}.json"

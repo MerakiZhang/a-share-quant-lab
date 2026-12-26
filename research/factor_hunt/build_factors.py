@@ -1,0 +1,164 @@
+"""因子库构建（两池通用）：为每个池在月末面板上追加价量类与基本面衍生因子。
+
+输入：data/panels/{pool}/panel.parquet + data/market/{code}/{raw,hfq}.parquet + fundamentals
+输出：research/factor_hunt/{pool}_factors.parquet
+  columns: 基础面板列 + 新因子列 + pass_base（该池生产筛选口径标记）
+
+因子清单（方向见 PREREG.md）：
+价量：rev_5d, rev_20d, rev_60d, mom_3_1, mom_6_1, mom_12_1, vol_20d, vol_60d, vol_120d,
+      downside_vol_60d, max_ret_20d, turnover_5d, turnover_20d, turnover_60d, turnover_trend,
+      amount_20d, amihud_20d, high_52w, skew_60d, ln_size
+基本面：roe_ttm, eps_ttm_growth, div_yield_ttm（另沿用已有 roe/gross_margin/cash_quality_ttm/pb/pe_ttm/rev_growth/profit_growth）
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from core import data as D  # noqa: E402
+from core.filters import apply_filters  # noqa: E402
+from core.schema import load_rule  # noqa: E402
+from core.pipeline import quarter_ends, _num  # noqa: E402
+
+OUT_DIR = Path(__file__).resolve().parent
+POOLS = {"lm300500": "lm_value_v3", "sc_liq": "sc_lowturn_v1"}
+
+
+def _daily_series(code):
+    hp, rp = D.market_path(code, "hfq"), D.market_path(code, "raw")
+    if not (hp.exists() and rp.exists()):
+        return None
+    h = pd.read_parquet(hp).rename(columns=str.lower)
+    r = pd.read_parquet(rp)
+    h["date"] = pd.to_datetime(h["date"])
+    r["日期"] = pd.to_datetime(r["日期"])
+    h = h.set_index("date").sort_index()
+    r = r.set_index("日期").sort_index()
+    close = h["close"]
+    ret = close.pct_change()
+    raw_close = r["收盘"].reindex(h.index)
+    to = r["换手率"].reindex(h.index)
+    amount = raw_close * h["volume"]
+    return close, ret, raw_close, to, amount, h
+
+
+def _build_tech(code):
+    d = _daily_series(code)
+    if d is None:
+        return {}
+    close, ret, raw_close, to, amount, h = d
+    out = {
+        "rev_5d": close / close.shift(5) - 1,
+        "rev_20d": close / close.shift(20) - 1,
+        "rev_60d": close / close.shift(60) - 1,
+        "mom_3_1": close.shift(21) / close.shift(63) - 1,
+        "mom_6_1": close.shift(21) / close.shift(126) - 1,
+        "mom_12_1": close.shift(21) / close.shift(252) - 1,
+        "vol_20d": ret.rolling(20).std(),
+        "vol_60d": ret.rolling(60).std(),
+        "vol_120d": ret.rolling(120).std(),
+        "downside_vol_60d": np.sqrt((ret.clip(upper=0) ** 2).rolling(60, min_periods=20).mean()),
+        "max_ret_20d": ret.rolling(20).max(),
+        "turnover_5d": to.rolling(5).mean(),
+        "turnover_20d": to.rolling(20).mean(),
+        "turnover_60d": to.rolling(60).mean(),
+        "amount_20d": amount.rolling(20).mean(),
+        "amihud_20d": (ret.abs() / amount.replace(0, np.nan)).rolling(20).mean(),
+        "high_52w": close / h["high"].rolling(252, min_periods=120).max(),
+        "skew_60d": ret.rolling(60).skew(),
+    }
+    out["turnover_trend"] = out["turnover_5d"] / out["turnover_60d"]
+    return out
+
+
+def _dividend_yield(panel):
+    """trailing 12m 每股分红 / 当前价：基于 ex_date ≤ t 且 > t-365 的除息事件。"""
+    dv = pd.read_parquet(D.fundamental_path("dividends"))
+    dv["代码"] = dv["代码"].astype(str)
+    dv["ex_date"] = pd.to_datetime(dv["ex_date"])
+    by_code = {}
+    for c, g in dv.sort_values("ex_date").groupby("代码"):
+        g = g.drop_duplicates("ex_date", keep="last")
+        by_code[c] = (g["ex_date"].values.astype("datetime64[D]"),
+                      np.concatenate([[0.0], np.cumsum(g["dps"].astype(float).values)]))
+    out = np.full(len(panel), np.nan)
+    dates = pd.to_datetime(panel["date"]).values.astype("datetime64[D]")
+    codes = panel["code"].astype(str).values
+    prices = panel["price"].values.astype(float) if "price" in panel else np.full(len(panel), np.nan)
+    for i in range(len(panel)):
+        item = by_code.get(codes[i])
+        if item is None or not np.isfinite(prices[i]) or prices[i] <= 0:
+            continue
+        exd, cums = item
+        t = dates[i]
+        hi = np.searchsorted(exd, t, side="right")
+        lo = np.searchsorted(exd, t - np.timedelta64(365, "D"), side="right")
+        dps12 = cums[hi] - cums[lo]
+        if dps12 > 0:
+            out[i] = dps12 / prices[i]
+    return out
+
+
+def build(pool, rule_id):
+    base = pd.read_parquet(D.panel_path(pool))
+    codes = sorted(base["code"].unique())
+    tech = {}
+    for c in codes:
+        tech[c] = _build_tech(c)
+    tech_cols = list(next(iter(tech.values())).keys()) if tech else []
+
+    def sample(series, c, t):
+        s = tech.get(c, {}).get(series) if c in tech else None
+        if s is None:
+            return np.nan
+        i = s.index.searchsorted(t, side="right") - 1
+        if i < 0 or (t - s.index[i]).days > 10:
+            return np.nan
+        v = s.iloc[i]
+        return float(v) if pd.notna(v) else np.nan
+
+    rows_codes = base["code"].values
+    rows_dates = base["date"].values
+    for col in tech_cols:
+        base[col] = [sample(col, rows_codes[i], pd.Timestamp(rows_dates[i])) for i in range(len(base))]
+
+    # 基本面衍生：bps → roe_ttm；eps_ttm 同比；股息率
+    bps_map = {}
+    for q in quarter_ends():
+        df = pd.read_parquet(D.fundamental_path(f"yjbb_{q}"))
+        df["股票代码"] = df["股票代码"].astype(str)
+        for c, v in zip(df["股票代码"], df["每股净资产"]):
+            bps_map.setdefault(c, {})[q] = _num(v)
+    base["bps"] = [bps_map.get(c, {}).get(q) for c, q in zip(base["code"], base["report_q"])]
+    base["roe_ttm"] = base["eps_ttm"] / base["bps"].where(base["bps"] > 0)
+    s = base.sort_values(["code", "date"])
+    prev_eps = s.groupby("code")["eps_ttm"].shift(12)
+    base["eps_ttm_growth"] = (s["eps_ttm"] / prev_eps.where(prev_eps > 0) - 1).reindex(base.index)
+    base["div_yield_ttm"] = _dividend_yield(base)
+    base["ln_size"] = np.log(base["size"].where(base["size"] > 0))
+
+    # 生产筛选标记（该池规则 filters；含 require_cols 之前的基础排雷）
+    rule = load_rule(rule_id)
+    f = dict(rule.filters)
+    f.pop("require_cols", None)
+    d = base.copy()
+    if "amount" not in d:
+        d["amount"] = d["size"] * d["turnover"] / 100.0
+    if "market_cap" not in d:
+        d["market_cap"] = d["size"]
+    keep_idx = apply_filters(d, f, rule.factors).index
+    base["pass_base"] = base.index.isin(keep_idx)
+    out = OUT_DIR / f"{pool}_factors.parquet"
+    base.to_parquet(out, index=False)
+    print(f"[{pool}] {len(base)} 行，pass_base {int(base['pass_base'].sum())}，因子列 {len(tech_cols) + 24}，已写 {out}", flush=True)
+    return base
+
+
+if __name__ == "__main__":
+    for pool, rule in POOLS.items():
+        build(pool, rule)

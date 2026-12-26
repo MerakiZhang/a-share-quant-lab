@@ -262,5 +262,87 @@ class TestTradingDay(unittest.TestCase):
         self.assertEqual(P.prev_trading_day(date(2027, 1, 4), cal=cal), date(2026, 12, 31))
 
 
+class TestLimitUpKeepHolding(unittest.TestCase):
+    """已持有且仍在目标中的涨停股：应维持现仓，不得被当涨停剔除而清仓。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        pd.DataFrame({"日期": pd.to_datetime(["2026-01-02", "2026-01-05"]),
+                      "收盘": [10.0, 11.0], "换手率": [1.0, 1.0]}).to_parquet(
+            self.dir / "999999_raw.parquet", index=False)
+        self._patch_mkt = unittest.mock.patch(
+            "core.data.market_path", lambda code, kind: self.dir / f"{code}_{kind}.parquet")
+        self._patch_mkt.start()
+        self._patch_div = unittest.mock.patch(
+            "core.data.fundamental_path", lambda name: self.dir / f"{name}.parquet")
+        self._patch_div.start()
+        self._orig = P.PORT_DIR
+        P.PORT_DIR = self.dir
+
+    def tearDown(self):
+        P.PORT_DIR = self._orig
+        self._patch_div.stop()
+        self._patch_mkt.stop()
+        self._tmp.cleanup()
+
+    def test_held_limit_up_target_kept(self):
+        state = {"holdings": {"999999": 1000}, "holdings_since": {"999999": "2026-01-02"},
+                 "cash": 1000.0, "trades": [], "nav": [], "last_rebalance": "2026-01"}
+        P.do_rebalance("t", state, {"999999": 1.0}, {"999999": 11.0}, CostProfile(), today=date(2026, 1, 5))
+        self.assertEqual(state["holdings"].get("999999"), 1000)
+        self.assertEqual(len(state["trades"]), 0)
+
+
+class TestDividendBackfill(unittest.TestCase):
+    """旧状态缺 holdings_since 也应能入账分红（按 last_rebalance 推断）。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        pd.DataFrame({"代码": ["600001"], "ex_date": pd.to_datetime(["2027-02-10"]), "dps": [1.0]}
+                     ).to_parquet(self.dir / "dividends.parquet", index=False)
+        self._p = unittest.mock.patch("core.data.fundamental_path",
+                                      lambda name: self.dir / f"{name}.parquet")
+        self._p.start()
+        self._orig = P.PORT_DIR
+        P.PORT_DIR = self.dir
+
+    def tearDown(self):
+        P.PORT_DIR = self._orig
+        self._p.stop()
+        self._tmp.cleanup()
+
+    def test_backfill_since(self):
+        state = {"holdings": {"600001": 1000}, "cash": 0.0, "last_rebalance": "2027-01",
+                 "created": "2027-01-02T10:00:00"}
+        credits = P.credit_dividends(state, date(2027, 3, 1))
+        self.assertEqual(len(credits), 1)
+        self.assertAlmostEqual(state["cash"], 900.0, places=2)
+
+
+class TestSmallCashMinCommission(unittest.TestCase):
+    """资金极小：最低佣金不得导致现金为负。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        self._orig = P.PORT_DIR
+        P.PORT_DIR = self.dir
+        self._p = unittest.mock.patch("core.data.fundamental_path",
+                                      lambda name: self.dir / f"{name}.parquet")
+        self._p.start()
+
+    def tearDown(self):
+        P.PORT_DIR = self._orig
+        self._p.stop()
+        self._tmp.cleanup()
+
+    def test_no_negative_cash(self):
+        state = {"holdings": {}, "cash": 1005.0, "trades": [], "nav": [], "last_rebalance": None}
+        P.do_rebalance("t", state, {"600001": 1.0}, {"600001": 10.0}, CostProfile(), today=date(2027, 1, 4))
+        self.assertGreaterEqual(state["cash"], 0.0)
+
+
 if __name__ == "__main__":
     unittest.main()

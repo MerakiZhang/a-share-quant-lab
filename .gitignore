@@ -10,3 +10,4 @@ data/
 portfolios/*/state.json
 reports/*.csv
 .workbuddy/
+research/factor_hunt/*.parquet

@@ -93,8 +93,9 @@ def run_one(tag, pf, bars, raw_close, cal, cost, weights, top_n, rebalance, y):
     if not weights:
         return {"annual_return": 0.0, "total_return": 0.0, "max_drawdown": 0.0, "n_days": 0, "no_rule": True}
     rule = make_rule(weights, top_n, rebalance)
+    sig_end = pd.Timestamp(f"{y}-11-30") if rebalance == "monthly" else pd.Timestamp(f"{y}-10-31")
     sched = PL.build_schedule(pf, rule, cal, raw_close,
-                              start=pd.Timestamp(f"{y-1}-12-01"), end=pd.Timestamp(f"{y}-10-31"))
+                              start=pd.Timestamp(f"{y-1}-12-01"), end=sig_end)
     sched = {d: w for d, w in sched.items() if start <= d <= end}
     res = PL.run_backtest(bars, sched, cost, start, end, cash=1_000_000)
     p = PL.perf(res, start, end)

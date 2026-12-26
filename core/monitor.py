@@ -7,6 +7,7 @@ import pandas as pd
 
 from core import data as D
 from core.factors import neutral_rank
+from core.filters import apply_filters
 from core.schema import ROOT, load_rule
 
 IC_WINDOW_MONTHS = 36  # 2026-12-26：24→36（不重叠季末采样下 24 个月仅 8 个点，阈值判定过噪）
@@ -14,11 +15,26 @@ IC_WARN, IR_WARN = 0.02, 0.3
 UNDERPERFORM_LIMIT = 2
 
 
-def rolling_ic(pool_id, factors):
+def _filtered_panel(panel, rule):
+    """监测口径与生产一致：按规则 filters 过滤面板（2026-12-26 修复：此前未过滤）。"""
+    if rule is None or not getattr(rule, "filters", None):
+        return panel
+    d = panel.copy()
+    if "amount" not in d:
+        d["amount"] = d["size"] * d["turnover"] / 100.0
+    if "market_cap" not in d:
+        d["market_cap"] = d["size"]
+    try:
+        return apply_filters(d, rule.filters, rule.factors)
+    except KeyError:
+        return panel
+
+
+def rolling_ic(pool_id, factors, rule=None):
     p = D.panel_path(pool_id)
     if not p.exists():
         return {"status": "no_panel"}
-    panel = pd.read_parquet(p)
+    panel = _filtered_panel(pd.read_parquet(p), rule)
     cutoff = panel["date"].max() - pd.DateOffset(months=IC_WINDOW_MONTHS)
     recent = panel[panel["date"] >= cutoff]
     recent = recent[recent["date"].dt.month.isin((3, 6, 9, 12))]  # 不重叠季末采样（与验证口径一致）
@@ -112,7 +128,7 @@ def circuit_breaker(pid, pool_id):
 def run(pdef, cb=None):
     rule = load_rule(pdef.rule)
     factors = {f: (f in rule.lower_better) for f in rule.factors}
-    ic = rolling_ic(pdef.pool, factors)
+    ic = rolling_ic(pdef.pool, factors, rule=rule)
     if cb is None:
         cb = circuit_breaker(pdef.id, pdef.pool)
     warns = [f for f, v in ic.items() if v.get("status") == "warn_decay"]

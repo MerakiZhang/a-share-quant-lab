@@ -202,8 +202,10 @@ def train_weights(panel, candidates, train_end, ic_min=0.02, ir_min=0.3):
 # ---------- 调度与回测 ----------
 def load_raw_close(codes=None):
     raw = {}
-    paths = D.market_path("", "raw").parent.parent.glob("*/raw.parquet") if codes is None else \
-        [D.market_path(c, "raw") for c in codes]
+    if codes is None:
+        paths = (D.DATA / "market").glob("*/raw.parquet")
+    else:
+        paths = [D.market_path(c, "raw") for c in codes]
     for p in paths:
         if p.exists():
             df = pd.read_parquet(p)

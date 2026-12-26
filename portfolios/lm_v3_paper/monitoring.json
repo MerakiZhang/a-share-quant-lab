@@ -1,25 +1,25 @@
 {
   "portfolio": "lm_v3_paper",
-  "checked_at": "2026-12-26T13:36:51",
+  "checked_at": "2026-12-26T14:34:19",
   "factor_ic": {
     "cash_quality_ttm": {
-      "ic_mean": 0.0085,
-      "aligned_mean": 0.0085,
-      "aligned_ir": 0.187,
+      "ic_mean": 0.011,
+      "aligned_mean": 0.011,
+      "aligned_ir": 0.236,
       "n_months": 12,
       "status": "warn_decay"
     },
     "pb": {
-      "ic_mean": -0.0458,
-      "aligned_mean": 0.0458,
-      "aligned_ir": 0.468,
+      "ic_mean": -0.0415,
+      "aligned_mean": 0.0415,
+      "aligned_ir": 0.577,
       "n_months": 12,
       "status": "ok"
     },
     "pe_ttm": {
-      "ic_mean": -0.0495,
-      "aligned_mean": 0.0495,
-      "aligned_ir": 0.431,
+      "ic_mean": -0.0523,
+      "aligned_mean": 0.0523,
+      "aligned_ir": 0.556,
       "n_months": 12,
       "status": "ok"
     }

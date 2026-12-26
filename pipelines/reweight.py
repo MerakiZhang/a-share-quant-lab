@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 from core import data as D  # noqa: E402
 from core.pipeline import QUARTER_MONTHS, factor_ic, train_weights  # noqa: E402
+from core.filters import apply_filters  # noqa: E402
 from core.schema import load_rule  # noqa: E402
 
 
@@ -41,6 +42,18 @@ def main():
     panel = pd.read_parquet(p)
     train_end = pd.Timestamp(args.train_end or f"{date.today().year}-01-01")
 
+    # 与生产同筛选口径（core.filters）后再算 IC/选权（2026-12-26 审计修复）
+    d = panel.copy()
+    if "amount" not in d:
+        d["amount"] = d["size"] * d["turnover"] / 100.0
+    if "market_cap" not in d:
+        d["market_cap"] = d["size"]
+    try:
+        panel = apply_filters(d, rule.filters, rule.factors)
+    except KeyError:
+        panel = d
+    print(f"[重选:{args.rule}] 筛选后行数 {len(panel)}/{len(d)}（与生产screen同口径）", flush=True)
+
     candidates = {f: (f in rule.lower_better) for f in rule.factors}
     weights, stats = train_weights(panel, candidates, train_end)
     print(f"[重选:{args.rule}] 训练窗 < {train_end.date()}（面板至 {panel['date'].max().date()}）")
@@ -48,7 +61,8 @@ def main():
         st = stats.get(f)
         cur = rule.factors.get(f)
         if st:
-            print(f"  {f:18s} IC {st['ic_mean']:+.4f} IR {st['ir']:+.3f} 当前权重 {cur:.3f}")
+            aligned_ir = st['ir'] * (-1 if candidates[f] else 1)
+            print(f"  {f:18s} IC {st['ic_mean']:+.4f} 对齐IR {aligned_ir:+.3f} 当前权重 {cur:.3f}")
         else:
             print(f"  {f:18s} 数据不足 当前权重 {cur:.3f}")
     print("  建议权重:", {k: round(v, 3) for k, v in (weights or {}).items()} if weights else "无因子达标（不重选）")

@@ -4,6 +4,7 @@
 """
 from datetime import date, datetime
 
+import numpy as np
 import pandas as pd
 
 from core import data as D
@@ -51,8 +52,10 @@ def _price_volume(codes, needed):
             continue
         h = pd.read_parquet(hp)
         r = pd.read_parquet(rp)
-        close = h.set_index("date")["close"].sort_index()
-        to = r.set_index("日期")["换手率"].sort_index()
+        hh = h.set_index("date").sort_index()
+        rr = r.set_index("日期").sort_index()
+        close = hh["close"]
+        to = rr["换手率"]
         if len(close) < 61 or len(to) < 21:
             continue
         ret = close.pct_change()
@@ -65,9 +68,16 @@ def _price_volume(codes, needed):
             row["vol_60d"] = float(ret.iloc[-60:].std())
         if "size" in needed:
             t = float(to.iloc[-1])
-            v = float(h.set_index("date")["volume"].sort_index().iloc[-1])
-            raw_close = float(r.set_index("日期")["收盘"].sort_index().iloc[-1])
+            v = float(hh["volume"].iloc[-1])
+            raw_close = float(rr["收盘"].iloc[-1])
             row["size"] = raw_close * (v / (t / 100)) if t > 0 and v > 0 else float("nan")
+        if "amount_20d" in needed or "amihud_20d" in needed:
+            rc = rr["收盘"].reindex(close.index)
+            amt = (rc * hh["volume"]).astype(float)
+            if "amount_20d" in needed:
+                row["amount_20d"] = float(amt.iloc[-20:].mean())
+            if "amihud_20d" in needed:
+                row["amihud_20d"] = float((ret.abs() / amt.replace(0, np.nan)).iloc[-20:].mean())
         rows[c] = row
     return pd.DataFrame.from_dict(rows, orient="index")
 
@@ -112,6 +122,13 @@ def _asof_market(codes, ref, shares_map, pv_needed):
             if "size" in pv_needed:
                 t = float(to_series.iloc[-1])
                 row["size"] = price * (vol / (t / 100)) if (t > 0 and vol > 0) else float("nan")
+            if "amount_20d" in pv_needed or "amihud_20d" in pv_needed:
+                rc = r.set_index("日期")["收盘"].reindex(close.index)
+                amt = (rc * h.set_index("date")["volume"]).astype(float)
+                if "amount_20d" in pv_needed:
+                    row["amount_20d"] = float(amt.iloc[-20:].mean())
+                if "amihud_20d" in pv_needed:
+                    row["amihud_20d"] = float((ret.abs() / amt.replace(0, np.nan)).iloc[-20:].mean())
         rows[c] = row
     return pd.DataFrame.from_dict(rows, orient="index")
 
@@ -132,7 +149,7 @@ def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None, top_n=
     yjbb = D.get_yjbb(rq)
     uni = resolve(pool_id, save=write)  # 只读调用（write=False）不落盘池快照
 
-    pv_needed = {"turnover_20d", "reversal_20d", "vol_60d", "size"} & set(rule.factors)
+    pv_needed = {"turnover_20d", "reversal_20d", "vol_60d", "size", "amount_20d", "amihud_20d"} & set(rule.factors)
     if asof_ts:
         # 信号按 asof 日（调仓日的上一交易日）收盘重建截面——与回测"月末T出信号、T+1执行"一致
         ref = pd.Timestamp(asof_ts)
@@ -164,7 +181,6 @@ def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None, top_n=
         ]
         df["pe_ttm"] = df["price"] / df["eps_ttm"].where(df["eps_ttm"] > 0)
         df["pe"] = df["pe_ttm"]
-        df = apply_filters(df, rule.filters, rule.factors)
     else:
         s = spot.copy()
         y = yjbb.copy()
@@ -195,13 +211,13 @@ def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None, top_n=
             df["pe"] = pe_calc.where(pe_calc.notna(), df["pe"])
             df["pe_ttm"] = df["pe"]
 
-        # 与回测共用的筛选口径（core.filters）：pe_range/pb_max/流动性/市值/护栏/因子完整性
-        df = apply_filters(df, rule.filters, rule.factors)
-
-        # 价量因子（小盘规则需要）：从仓库日线计算最新时点值
+        # 价量因子（小盘规则需要）：从仓库日线计算最新时点值（须先于筛选：require_cols 可能引用价量因子）
         if pv_needed:
             pv = _price_volume(set(df["代码"]), pv_needed)
             df = df.merge(pv, left_on="代码", right_index=True, how="left")
+
+    # 与回测共用的筛选口径（core.filters）：pe_range/pb_max/流动性/市值/护栏/因子完整性
+    df = apply_filters(df, rule.filters, rule.factors)
 
     if base_rule_id:  # 兼容旧实现：先按基础规则的因子完整性过滤
         base = load_rule(base_rule_id)

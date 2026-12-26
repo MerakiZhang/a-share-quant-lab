@@ -25,11 +25,14 @@ results = {}
 YEARS = [2023, 2024, 2025, 2026]
 
 
-def periods():
-    ps = [("full", "2019-07-01", "2026-12-18", pd.Timestamp("2019-01-01"), pd.Timestamp("2026-10-31"))]
+def periods(monthly=False):
+    # 月度：信号窗需包含 11 月末（12 月首个交易日执行）；季度：信号到 10-31 即可
+    sig_full_end = pd.Timestamp("2026-11-30") if monthly else pd.Timestamp("2026-10-31")
+    ps = [("full", "2019-07-01", "2026-12-18", pd.Timestamp("2019-01-01"), sig_full_end)]
     for y in YEARS:
         end = f"{y}-12-18" if y == 2026 else f"{y}-12-31"
-        ps.append((f"wf_{y}", f"{y}-01-01", end, pd.Timestamp(f"{y-1}-12-01"), pd.Timestamp(f"{y}-10-31")))
+        sig_end = pd.Timestamp(f"{y}-11-30") if monthly else pd.Timestamp(f"{y}-10-31")
+        ps.append((f"wf_{y}", f"{y}-01-01", end, pd.Timestamp(f"{y-1}-12-01"), sig_end))
     return ps
 
 
@@ -43,7 +46,7 @@ def run_lm(monthly):
     old = bs.QUARTER_MONTHS
     bs.QUARTER_MONTHS = set(range(1, 13)) if monthly else {3, 6, 9, 12}
     try:
-        for name, start, end, sig_start, sig_end in periods():
+        for name, start, end, sig_start, sig_end in periods(monthly):
             if name == "full":
                 weights = v3.REVISED_TTM
             else:
@@ -73,16 +76,19 @@ def run_sc(monthly):
     cost.slippage = 0.003
     tag = "monthly" if monthly else "quarterly"
     old = scb.QUARTERS
-    scb.QUARTERS = list(range(1, 13)) if monthly else [3, 6, 9, 12]
+    HYP_W = {k: 1.0 / len(scb.HYP) for k in scb.HYP}  # 兜底真权重（原写法把方向字典当权重）
     try:
-        for name, start, end, sig_start, sig_end in periods():
+        for name, start, end, sig_start, sig_end in periods(monthly):
+            # 训练固定用季度口径（不随回测频率改变，否则月度训练样本被 12 倍重叠污染）
+            scb.QUARTERS = old
             if name == "full":
                 weights, _ = scb.train_weights(panel, pd.Timestamp("2023-01-01"))
             else:
                 y = int(name.split("_")[1])
                 weights, _ = scb.train_weights(panel, pd.Timestamp(f"{y}-01-01"))
             if not weights:
-                weights = scb.HYP
+                weights = HYP_W
+            scb.QUARTERS = list(range(1, 13)) if monthly else [3, 6, 9, 12]
             # 与生产 sc 规则口径一致：双护栏开启（price>=3、eps_ttm>=0.05）
             s = scb.build_schedule(panel, weights, cal, raw, sig_start, sig_end, top_n=3, guard=True)
             s = {d: w for d, w in s.items() if start <= d <= end}

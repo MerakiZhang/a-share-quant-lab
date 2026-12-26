@@ -45,6 +45,7 @@ def main():
         pdefs = [p for p in pdefs if p.id == args.portfolio]
 
     today = P.asof_trading_day()
+    is_live_day = (today == date.today())  # 仅当"今天本身是交易日"才允许调仓（周末/节假日只看净值）
     if today != date.today() and date.today().weekday() < 5:
         print(f"[日历] 今日（{date.today()}）尚未确认为交易日（或指数未更新）——按最近交易日 {today} 处理；"
               f"若今日为交易日请在收盘后重跑", flush=True)
@@ -57,6 +58,9 @@ def main():
         state = P.load_state(pdef.id) or P.init_state(pdef)
         months = set(range(1, 13)) if pdef.rebalance == "monthly" else None
         ok, msg = P.rebalance_status(state, today, months=months)
+        if ok and not is_live_day:
+            ok = False  # 非交易日（周末/节假日）即使对应上一交易日是窗口，也不得补调仓
+            msg += "｜非交易日运行：只更新净值，不调仓"
         print(f"[窗口] {today} {msg}")
         cb = M.circuit_breaker(pdef.id, pdef.pool)  # 只算一次：熔断闸门与监测共用
         if ok:

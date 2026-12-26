@@ -1,0 +1,22 @@
+id: lm_liq_v1
+status: candidate               # 探索性候选（2026-12-26）：两因子来自30因子库发现期，但组合对比在OOS上看到过 → 非严格预注册，需前瞻模拟盘确认
+factors:
+  amihud_20d: 0.50              # 非流动性（Amihud，越高越好）
+  amount_20d: 0.50              # 低成交额（越低越好）——与amihud构成两侧流动性
+lower_better: [amount_20d]
+financials: none
+neutralize: {industry: plain, size_quintile: false}
+rebalance: quarterly
+top_n: 25
+filters:
+  exclude_st: true
+  min_amount: 5.0e+7
+  min_market_cap: 3.0e+9
+  pe_range: [0.0, 60.0]
+  pb_max: 10.0
+  require_cols: [amihud_20d, amount_20d]
+costs: standard
+benchmark: [pool_ew, hs300_tr]
+prereg: research/factor_hunt/PREREG.md
+pool_compat: [lm300500]
+capacity_note: 探索性候选：Top25 年化超额 +4.8pp(2023-26,3/4年胜,滑点0.3%仍+3.9)；Top10 +8.3pp；Top50 -0.9pp(分散即稀释)——集中度敏感，需模拟盘前瞻验证

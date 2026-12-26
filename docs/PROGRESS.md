@@ -137,3 +137,34 @@
   （WF均值年化 +4.6%，同期基准约 +15%）；Top2 季度 -17.0pp、月度 -13.6pp
 - **裁决 rejected**：大中盘池在生产筛选口径下未找到可上线规则；lm_value_v3 已失效且无替代。
   → 建议停用 lm_v3_paper，仅保留 sc_v1_paper（待用户确认后改 portfolios.yaml）
+
+## 十三、全代码审计修复（2026-12-26，第二轮审计）
+- 修生产链路：①涨停日已持有的目标股不再被全额卖出（保留现仓）；②旧状态缺 holdings_since 时按 last_rebalance/created 推断，
+  分红不再永久漏记；③`update_data --check-only` 改为严格只读（不联网不写文件）；④`load_raw_close(codes=None)` 路径修复；
+  ⑤非交易日运行 run_daily 不再按上一交易日触发调仓；⑥最小佣金防负现金（逐手减仓）；⑦快照 0 价按缺价处理；
+  ⑧screen 常规分支先算价量因子再统一过滤（require_cols 可引用价量因子）；⑨monitor.rolling_ic 按规则 filters 过滤后再算 IC；
+  ⑩reweight 加重生产筛选并显示对齐IR。新增 3 项单测（现 35 项全绿）。
+- 修研究脚本：频率对照脚本月度训练样本被 QUARTERS 全局污染（已修，sc 季度+41.8% vs 月度+13.1%，结论不变）；
+  月度信号窗补 11 月末；sc 兜底权重误用方向字典已修；lm G2 月度信号窗修正。
+- **新发现并修复基准 bug**：`analytical_ew` 漏算跨段（上段末→下段首）收益，2024 国庆后首日暴涨缺口被漏掉 →
+  sc 2024 基准由约 -10% 修正为 +0.5%，Top3 均值超额由 +34.5pp 修正为 **+30.1pp**（仍 validated）。
+- 遗留（仅记录，不改历史脚本）：research/data 旧副本与 data/ 并存；pilot_validate 重跑会覆盖研究面板；
+  build_panel 当月行以月末日期占位（fwd 为 NaN）；旧 screener/legacy 保留历史缺陷（已归档不再使用）。
+
+## 十四、两池因子库研究（factor_hunt，2026-12-26，预注册 → lm rejected / sc 保留现有规则）
+- 目录 `research/factor_hunt/`：PREREG.md、build_factors.py（30 因子库：20 价量 + 10 基本面）、g1_discover.py、g2_oos.py
+- 发现期 2019–2022：lm 13/30 达标、sc 19/30 达标（低换手/低波/低成交额/非流动性占主导）
+- 样本外 2023–2026（WF 逐年重选，standard 成本，池等权季度基准）：
+  - **lm**：top25 年均超额 **-8.4pp**（-1.2/+5.6/-28.8/-9.1，1/4 跑赢）→ rejected；
+    探索补充：高波动/高换手/动量/52周高/股息/低PB 单因子 Top25 及均线择时叠加也未跑赢（explore_lm_alt.log）
+  - **sc**：top30 +8.1pp（3/4 跑赢）、top10 +16.4pp、top3 +29.0pp → 过门槛但显著弱于现有 sc_lowturn_v1（+30.1pp）→ 不替换
+- 结论：lm 两个池内找不到可上线规则（两轮预注册均 rejected）；sc 现有规则仍为最优。
+  → 建议：停用 lm_v3_paper（无有效规则），仅保留 sc_v1_paper（待用户确认）
+
+### 十四补充：lm 探索性候选规则（2026-12-26）
+- 发现 `amihud_20d`(高)+`amount_20d`(低) 等权 Top25 在 2023-2026 样本外：年化 [4.5, 33.2, 40.6, 5.3]%，
+  超额均值 +4.8pp（3/4 年胜）；滑点 0.3% 仍 +3.9pp；Top10 +8.3pp；Top50 -0.9pp
+- ⚠️ 该规则属"看过OOS后的二次探索"，非严格预注册；已落配置 `config/rules/lm_liq_v1.yaml`（status: candidate）
+  并在 `pipelines/screen.py` 支持其两个价量因子、在 `data/panels/lm300500` 面板补齐因子库列；
+  **未加入 portfolios.yaml**（是否建模拟盘待用户决定；建议同时停用失效的 lm_v3_paper）
+- 当前可筛出预览 Top10：华测导航、萤石网络、盛龙股份、国网信通、惠科股份、三星电气、玲珑轮胎、中策橡胶、科博达、沪农商行

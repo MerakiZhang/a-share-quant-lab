@@ -143,6 +143,15 @@ def limit_up_codes(codes, price_map, today=None):
 DIV_TAX = 0.10  # 红利税简化：统一按 10%（与 hfq_tax 口径一致；未区分持股期 20%/10%/0%）
 
 
+def _infer_since_date(state):
+    """旧状态/迁移状态缺 holdings_since 时的推断持有起始日（用于分红资格判断）。"""
+    lr = state.get("last_rebalance")
+    if lr and len(str(lr)) == 7:
+        return f"{lr}-01"
+    created = str(state.get("created", ""))[:10]
+    return created or date.today().isoformat()
+
+
 def credit_dividends(state, today=None):
     """持仓除息入账：除息日之前已持有（holdings_since < ex_date）即享派息，按 10% 扣税。
 
@@ -168,9 +177,8 @@ def credit_dividends(state, today=None):
     since = state.get("holdings_since", {})
     credits = []
     for c, sh in holdings.items():
-        since_s = since.get(c)
-        if not since_s:
-            continue
+        # 旧状态缺 holdings_since 时按 last_rebalance/created 推断，而非静默跳过导致永久漏记
+        since_s = since.get(c) or _infer_since_date(state)
         rows = div[(div["代码"] == c) & (div["ex_date"] > marked) & (div["ex_date"] <= end)
                    & (div["ex_date"] > pd.Timestamp(since_s))]
         for _, r in rows.iterrows():
@@ -196,6 +204,9 @@ def do_rebalance(pid, state, targets, price_map, cost: CostProfile, today=None):
     ds = today.isoformat()
     credit_dividends(state, today)
     blocked = limit_up_codes(set(targets) | set(state["holdings"]), price_map, today)
+    # 涨停处理：新买入目标若涨停→剔除不买；但"已持有且仍在目标里"的涨停股应维持现仓
+    # （既不卖也不加），否则会把核心持仓在涨停日被全额卖出（2026-12-26 审计修复）
+    held_blocked_targets = {c for c in blocked if c in targets and c in state["holdings"]}
     targets = {c: w for c, w in targets.items() if c not in blocked}
 
     def px(c):
@@ -205,6 +216,12 @@ def do_rebalance(pid, state, targets, price_map, cost: CostProfile, today=None):
         return float(p)
 
     holdings = state["holdings"]
+    prev_codes = set(holdings)
+    since = state.setdefault("holdings_since", {})
+    _infer = _infer_since_date(state)
+    for c in holdings:  # 补齐旧状态缺失的持有起始日（保留真实起始日，不被今天覆盖）
+        if not since.get(c):
+            since[c] = _infer
     total_value = state["cash"]
     for c, sh in holdings.items():
         p = px(c) or _last_raw_close(c)
@@ -219,6 +236,9 @@ def do_rebalance(pid, state, targets, price_map, cost: CostProfile, today=None):
         # 而莫名卖出 1 手（同目标重复调仓应 0 交易）
         lots = total_value * w / (p * (1 + cost.slippage)) / cost.lot_size
         target_sh[c] = int(lots + 0.5) * cost.lot_size
+    for c in held_blocked_targets:  # 已持有的涨停目标：维持现有股数不动
+        if c in holdings:
+            target_sh[c] = holdings[c]
 
     trades = []
     # 卖出：不在目标 或 超出目标部分（目标=0 时全部卖出）
@@ -250,20 +270,27 @@ def do_rebalance(pid, state, targets, price_map, cost: CostProfile, today=None):
         cst = max(outlay * cost.commission, cost.min_commission) + outlay * cost.transfer_fee
         if outlay + cst > state["cash"]:
             buy = int(state["cash"] / (p * (1 + cost.slippage) * (1 + cost.commission + cost.transfer_fee)) / cost.lot_size) * cost.lot_size
+            outlay = buy * p * (1 + cost.slippage)
+            cst = (max(outlay * cost.commission, cost.min_commission) + outlay * cost.transfer_fee) if buy > 0 else 0.0
+            # 最低佣金可能让重算后仍超现金：逐手减仓直到买得起（防负现金）
+            while buy > 0 and outlay + cst > state["cash"]:
+                buy -= cost.lot_size
+                if buy <= 0:
+                    break
+                outlay = buy * p * (1 + cost.slippage)
+                cst = max(outlay * cost.commission, cost.min_commission) + outlay * cost.transfer_fee
             if buy <= 0:
                 continue
-            outlay = buy * p * (1 + cost.slippage)
-            cst = max(outlay * cost.commission, cost.min_commission) + outlay * cost.transfer_fee
         state["cash"] -= outlay + cst
         holdings[c] = cur + buy
         trades.append({"date": ds, "code": c, "side": "buy", "shares": int(buy), "price": p, "cost": round(cst, 2)})
 
-    since = state.setdefault("holdings_since", {})
     for c in list(since):
         if c not in holdings:
             del since[c]
     for c in holdings:
-        since.setdefault(c, ds)
+        if c not in prev_codes:  # 新买入的股票自今日起持有
+            since[c] = ds
     if trades:
         state["trades"].extend(trades)
     state["last_rebalance"] = f"{today.year}-{today.month:02d}"
@@ -289,8 +316,8 @@ def mark_to_market(pid, state, price_map, today=None):
     nav = state["cash"]
     for c, sh in state["holdings"].items():
         p = price_map.get(c)
-        if p is None or pd.isna(p):
-            p = _last_raw_close(c)  # 停牌股沿用前价，而非计 0
+        if p is None or pd.isna(p) or p <= 0:
+            p = _last_raw_close(c)  # 停牌股/缺价或0价沿用前价，而非计 0
         nav += sh * (p or 0)
     if state["nav"] and state["nav"][-1]["date"] == ds:
         state["nav"][-1]["nav"] = round(nav, 2)
@@ -317,6 +344,11 @@ def migrate_legacy():
             continue
         state = {"id": pid, "pool": "lm300500", "rule": f"lm_value_{spec}",
                  "created": legacy.get("created"), **pf}
+        # 迁移状态补齐 holdings_since（旧字段缺失会导致分红永久漏记）
+        if state.get("holdings"):
+            since = state.setdefault("holdings_since", {})
+            for c in state["holdings"]:
+                since.setdefault(c, _infer_since_date(state))
         save_state(pid, state)
         if pf.get("nav"):
             nav_path(pid).parent.mkdir(parents=True, exist_ok=True)

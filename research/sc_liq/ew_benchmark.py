@@ -17,37 +17,44 @@ from core.schema import CostProfile  # noqa: E402
 
 
 def analytical_ew(bars, exec_dates, cost: CostProfile, start, end):
-    """exec_dates: 调仓执行日列表（升序）。返回日频净值 Series。"""
+    """季度等权基准（解析法）：持有期内权重随涨跌漂移、在 exec_dates 收盘重置等权并扣换手成本。
+
+    2026-12-26 修复：旧实现每段从段首收盘重新计价，漏掉了"上一段末 → 下一段首"的跨段收益
+    （如 2024 国庆后首日暴涨缺口被整段漏算，sc 2024 基准被低估约 10pp）。现按日连续计净值，
+    只在 exec_date 重置权重，跨段收益完整纳入。
+    """
     start, end = pd.Timestamp(start), pd.Timestamp(end)
     px = pd.DataFrame({c: df.set_index("date")["close"] for c, df in bars.items()}).sort_index()
     px = px[(px.index >= start) & (px.index <= end)]
-    exec_dates = [pd.Timestamp(d) for d in exec_dates if start <= pd.Timestamp(d) <= end]
-    if not exec_dates or exec_dates[0] > px.index[0]:
-        exec_dates = [px.index[0]] + exec_dates
-    nav = pd.Series(index=px.index, dtype=float)
-    cur_nav = 1.0
-    for i, d0 in enumerate(exec_dates):
-        d1 = exec_dates[i + 1] if i + 1 < len(exec_dates) else px.index[-1] + pd.Timedelta(days=1)
-        seg = px[(px.index >= d0) & (px.index < d1)]
-        if len(seg) < 2:
-            continue
-        avail = seg.columns[seg.iloc[0].notna() & seg.iloc[-1].notna()]
-        if len(avail) == 0:
-            continue
-        s = seg[avail]
-        rel = s / s.iloc[0]
-        daily = rel.mean(axis=1)
-        r_end = rel.iloc[-1] - 1
-        w_end = (1 + r_end) / (1 + r_end).sum()
-        w_tgt = 1.0 / len(avail)
-        buys = float((w_end - w_tgt).clip(lower=0).sum())
-        sells = float((w_tgt - w_end).clip(lower=0).sum())
-        buy_cost = buys * (cost.commission + cost.slippage + cost.transfer_fee)
-        sell_cost = sells * (cost.commission + cost.slippage + cost.stamp_tax_sell + cost.transfer_fee)
-        period_ret = float(daily.iloc[-1] - 1) - buy_cost - sell_cost
-        nav.loc[seg.index] = cur_nav * daily
-        cur_nav *= (1 + period_ret)
-    return nav.dropna()
+    if len(px) < 2:
+        return pd.Series(dtype=float)
+    exec_set = set(pd.Timestamp(d) for d in exec_dates)
+    ret = px.pct_change().fillna(0.0)
+    w = pd.Series(0.0, index=px.columns)
+    v0 = px.iloc[0].notna()
+    w[v0] = 1.0 / max(int(v0.sum()), 1)
+    first = True
+    nav, val = [], 1.0
+    for dt in px.index:
+        r = ret.loc[dt]
+        g = float((w * (1 + r)).sum())
+        if g <= 0:
+            g = 1.0
+        val *= g
+        w = w * (1 + r) / g
+        if dt in exec_set and not first:
+            valid = px.loc[dt].notna()
+            w_tgt = pd.Series(0.0, index=px.columns)
+            w_tgt[valid] = 1.0 / max(int(valid.sum()), 1)
+            buys = float((w_tgt - w).clip(lower=0).sum())
+            sells = float((w - w_tgt).clip(lower=0).sum())
+            c = (buys * (cost.commission + cost.slippage + cost.transfer_fee)
+                 + sells * (cost.commission + cost.slippage + cost.stamp_tax_sell + cost.transfer_fee))
+            val *= (1.0 - c)
+            w = w_tgt
+        nav.append(val)
+        first = False
+    return pd.Series(nav, index=px.index)
 
 
 def perf_nav(nav):
