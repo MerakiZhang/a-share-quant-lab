@@ -16,6 +16,8 @@ filters:
   exclude_st: true
   min_amount: 3.0e+7              # 与池定义一致
   min_market_cap: 2.0e+9
+  min_price: 3.0                  # 护栏G1（2026-12-26预注册+验证adopted）：离2元面值线留缓冲
+  min_eps_ttm: 0.05               # 护栏G2：挡近零EPS导致的现金含量比值假象
 costs: smallcap                   # 滑点0.3%、参与率<=10%
 benchmark: [pool_ew, csi2000]
 gates: {min_factors_pass: 2, oos_excess_min_pp: 3}

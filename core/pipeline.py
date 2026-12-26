@@ -141,6 +141,7 @@ def build_panel(pool_id, codes, start="2019-01-31", end=None):
                 "profit_growth": _num(r[PROFIT_G]), "gross_margin": _num(r["销售毛利率"]),
                 "cash_quality": (ocf / eps) if (eps and eps > 0 and ocf is not None) else None,
                 "cash_quality_ttm": (o_ttm / e_ttm) if (e_ttm and e_ttm > 0 and o_ttm is not None) else None,
+                "eps_ttm": e_ttm,
                 "pb": p_raw / bps if (bps and bps > 0) else None,
                 "pe_ttm": p_raw / e_ttm if (e_ttm and e_ttm > 0) else None,
                 "turnover": _num(dr.iloc[i]["换手率"]),

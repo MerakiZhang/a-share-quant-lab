@@ -102,6 +102,7 @@ def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None, top_n=
         (ocf_ttm[c] / eps_ttm[c]) if (eps_ttm.get(c) and eps_ttm[c] > 0 and ocf_ttm.get(c) is not None) else float("nan")
         for c in df["代码"]
     ]
+    df["eps_ttm"] = [eps_ttm.get(c) for c in df["代码"]]
 
     # PE 口径守卫：东财快照 PE 为动态（年化）口径，与研究/腾讯 TTM 口径不一致。
     # 东财来源时用 价格/EPS_TTM 重算，保证 pe_ttm 因子口径恒定（腾讯来源已是 TTM，不动）。
@@ -123,6 +124,10 @@ def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None, top_n=
         df = df[df["pb"].notna() & (df["pb"] > 0) & (df["pb"] <= f["pb_max"])]
     elif "pb" in rule.factors:
         df = df[df["pb"].notna() & (df["pb"] > 0)]
+    if "min_price" in f:  # 价格缓冲（防面值退市线贴近股）
+        df = df[df["price"] >= f["min_price"]]
+    if "min_eps_ttm" in f:  # 质量底线（挡近零EPS导致的现金含量比值假象）
+        df = df[df["eps_ttm"].notna() & (df["eps_ttm"] >= f["min_eps_ttm"])]
 
     # 价量因子（小盘规则需要）：从仓库日线计算最新时点值
     pv_needed = {"turnover_20d", "reversal_20d", "vol_60d", "size"} & set(rule.factors)

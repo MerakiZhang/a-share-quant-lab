@@ -78,7 +78,7 @@ def train_weights(panel, train_end):
     return {f: s["ir"] / tot for f, s in picked.items()}, stats
 
 
-def build_schedule(panel, weights, calendar, raw_close, start=None, end=None, equal_weight=False, top_n=None):
+def build_schedule(panel, weights, calendar, raw_close, start=None, end=None, equal_weight=False, top_n=None, guard=False):
     n = top_n or TOP_N
     schedule = {}
     for t, cs in panel.groupby("date"):
@@ -93,6 +93,8 @@ def build_schedule(panel, weights, calendar, raw_close, start=None, end=None, eq
         if equal_weight:
             targets = {c: 1.0 / len(cs) for c in cs["code"]}
         else:
+            if guard:  # 双护栏（2026-12-26预注册）：价格>=3元缓冲面值线 + EPS_TTM>=0.05挡比值假象
+                cs = cs[(cs["price"] >= 3.0) & (cs["eps_ttm"] >= 0.05)]
             d = cs.dropna(subset=list(weights))
             if len(d) < n:
                 continue
