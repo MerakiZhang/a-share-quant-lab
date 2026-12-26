@@ -131,6 +131,7 @@ def get_fhps(date):
     if p.exists():
         return pd.read_parquet(p)
     df = fetch_retry(ak.stock_fhps_em, date=date)
+    _require_cols(df, ["代码", "名称", "现金分红-现金分红比例", "除权除息日", "方案进度", "股权登记日"], "分红方案")
     p.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(p, index=False)
     time.sleep(1.0)
@@ -215,8 +216,10 @@ def _fetch_hist_range(code, kind, start, end):
         df["日期"] = pd.to_datetime(df["日期"])  # 东财换手率已是百分数
     if kind == "raw":
         df = df.rename(columns={"date": "日期", "close": "收盘", "turnover": "换手率"})
+        _require_cols(df, ["日期", "收盘", "换手率"], "未复权日线")
         return df[["日期", "收盘", "换手率"]]
     df = df.rename(columns={"日期": "date", "收盘": "close"})
+    _require_cols(df, ["date", "open", "high", "low", "close", "volume"], "后复权日线")
     return df[["date", "open", "high", "low", "close", "volume"]]
 
 

@@ -92,5 +92,32 @@ class TestConfigValidation(unittest.TestCase):
                     schema.load_rule("badfilter")
 
 
+class TestPortfolioRuleGuard(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        (self.dir / "rules").mkdir()
+        (self.dir / "rules" / "r_retired.yaml").write_text("id: r_retired\nstatus: retired\n", encoding="utf-8")
+        (self.dir / "rules" / "r_ok.yaml").write_text("id: r_ok\nstatus: paper\n", encoding="utf-8")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_retired_or_missing_rule_rejected(self):
+        from core import schema
+        with unittest.mock.patch.object(schema, "CONFIG", self.dir):
+            (self.dir / "portfolios.yaml").write_text(
+                "- id: p1\n  pool: lm300500\n  rule: r_retired\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                schema.load_portfolios()
+            (self.dir / "portfolios.yaml").write_text(
+                "- id: p1\n  pool: lm300500\n  rule: r_missing\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                schema.load_portfolios()
+            (self.dir / "portfolios.yaml").write_text(
+                "- id: p1\n  pool: lm300500\n  rule: r_ok\n", encoding="utf-8")
+            self.assertEqual(len(schema.load_portfolios()), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

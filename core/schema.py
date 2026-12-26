@@ -79,7 +79,8 @@ ALLOWED_POOL_FILTER_KEYS = {"min_amount", "min_cap"}
 def _validated(d, cls, path, nested=None):
     unknown = sorted(set(d) - set(cls.__dataclass_fields__))
     if unknown:
-        raise ValueError(f"[配置校验] {path} 含未知键 {unknown}（拼写错误或字段已废弃）")
+        raise ValueError(f"[配置校验] {path} 含未知键 {unknown}（拼写错误或字段已废弃；"
+                         f"合法键: {sorted(cls.__dataclass_fields__)}）")
     for k, allowed in (nested or {}).items():
         if k in d and isinstance(d[k], dict):
             bad = sorted(set(d[k]) - set(allowed))
@@ -128,7 +129,14 @@ def load_portfolios() -> list:
     out = []
     for d in items:
         _validated(d, PortfolioDef, p)
-        out.append(PortfolioDef(**d))
+        pf = PortfolioDef(**d)
+        rp = CONFIG / "rules" / f"{pf.rule}.yaml"
+        if not rp.exists():
+            raise ValueError(f"[配置校验] 组合 {pf.id} 引用的规则文件不存在: {rp}")
+        st = (_load(rp) or {}).get("status", "proposed")
+        if st in ("retired", "rejected"):
+            raise ValueError(f"[配置校验] 组合 {pf.id} 引用了状态为 {st} 的规则 {pf.rule}，不得用于活跃组合")
+        out.append(pf)
     return out
 
 
