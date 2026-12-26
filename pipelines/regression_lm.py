@@ -48,8 +48,8 @@ def main():
         old_screen.OUTPUT_DIR = Path(tmp)
         old_out = old_screen.run()
     old3 = old_run.build_v3_targets(old_out["universe"])
-    new3 = screen("lm300500", "lm_value_v3", base_rule_id="lm_value_v2",
-                  write=False, spot_df=fixture)
+    # 走生产配置路径（v3 的因子完整性过滤已由 filters.require_cols 显式承担，不再依赖 base_rule）
+    new3 = screen("lm300500", "lm_value_v3", write=False, spot_df=fixture)
     same3 = set(new3["targets"]) == set(old3)
     order3 = list(new3["targets"]) == list(old3)
     print(f"[回归v3] 名单一致: {same3} | 顺序一致: {order3}")

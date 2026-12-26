@@ -84,3 +84,26 @@
 - sc 试点：`research/sc_liq/{PREREG.md,pilot_results.json,pilot_validate.py}`
 - 模拟盘：`portfolios/{lm_v2_paper,lm_v3_paper}/`
 - 最新 git：`0d69b9d`（并发提速+试点G1）
+
+## 十、全面审核与修复（2026-12-26）
+
+审核发现并修复（git 提交见该日记录）：
+1. **调仓窗口日历缺陷**：`first_trading_day` 依赖只到"已更新交易日"的指数日历，2027-01-04 会误判"等待首个交易日"而静默错过首调。
+   修复：`core/data.update_trade_calendar`（akshare 前瞻日历缓存 `data/calendar/trade_dates.parquet`）+ `portfolio.trading_calendar` 取日历∪指数并集；
+   `run_daily` 启动自动刷新 000300 与日历；日历未覆盖本月时明确报"无法判定窗口"（不再静默等待）
+2. **模拟盘先清仓再全买重复计费**（同目标重复调仓 0.30%/次，月度≈3.3%/年，与回测差额调仓口径不一致）。
+   修复：`do_rebalance` 改**差额调仓**（目标股数按最近整手，只交易差额）；单元测试覆盖"同目标 0 交易/漂移只动差额"
+3. **调仓日快照可能用旧**：`get_spot(force=True)` + `run_daily` 强制刷新；调仓日盘中运行给出警告；非交易日回退最近交易日记净值
+4. **hfq_tax 落后 hfq 4 只**（600519/000166/601619/603883，手工冒烟留下的陈旧税行情）：已补建；
+   `update_data` 的 check_freshness 纳入 hfq_tax，并自动补建"hfq_tax 落后于 hfq"的代码
+5. **模拟盘分红入账**：`credit_dividends`（除息前已持有 → 派息×(1-10%)入现金，幂等）；消除"NAV 不计分红 vs 基准含分红"的口径不对称
+6. **测试污染**：`test_mark_to_market...` 先重定向 PORT_DIR 再 init_state（不再写真实 portfolios/t3）；清理残留 t3
+7. **熔断接入执行链路**：`run_daily` 调仓前查 circuit_breaker，TRIGGERED_review → 暂停本次调仓（此前仅写日志）
+8. **监测一致化**：rolling_ic 改不重叠季末采样；核心因子对齐 IC 转负 → `negative` 状态 + action"停用该因子并全面复盘"
+   （不自动改权重）；`screener/MONITORING.md` 按现行架构重写
+9. **配置校验**：schema 对未知键/未知 filters/neutralize 键报错；`lm_value_v3` 用 `filters.require_cols` 取代 base_rule 隐式依赖；规则 status 订正
+10. 其他：`screen(write=False)` 不落池快照；`ew_nav` 季度再平衡等权；lm 面板重建至 2026-12-31；
+    `pipelines/reweight.py` 年度权重重选建议稿脚本（只出报告不改配置）
+
+仍遗留（未做）：research/ 与 core 的回测双实现未统一；分红税仍统一 10%（未分持股期）；
+模拟盘未强制 smallcap 参与率上限（100万规模不触发）；年度重选权重仍需人工采纳。

@@ -1,6 +1,8 @@
 """架构层单元测试：schema加载 / 因子合成 / 金融股处理 / 组合成本。"""
 import sys
+import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import pandas as pd
@@ -72,6 +74,22 @@ class TestPIT(unittest.TestCase):
     def test_latest_report_tiebreak(self):
         self.assertEqual(latest_report_date(date(2026, 5, 1)), "20260331")
         self.assertEqual(latest_report_date(date(2026, 12, 20)), "20260930")
+
+
+class TestConfigValidation(unittest.TestCase):
+    def test_unknown_key_rejected(self):
+        from core import schema
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp) / "rules"
+            d.mkdir()
+            (d / "bad.yaml").write_text("id: bad\nfactorz: {pb: 1.0}\n", encoding="utf-8")
+            (d / "badfilter.yaml").write_text(
+                "id: bad2\nfactors: {pb: 1.0}\nfilters: {min_prcie: 3.0}\n", encoding="utf-8")
+            with unittest.mock.patch.object(schema, "CONFIG", Path(tmp)):
+                with self.assertRaises(ValueError):
+                    schema.load_rule("bad")
+                with self.assertRaises(ValueError):
+                    schema.load_rule("badfilter")
 
 
 if __name__ == "__main__":

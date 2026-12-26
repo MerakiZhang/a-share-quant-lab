@@ -118,17 +118,116 @@ class TestLimitUpAndValuation(unittest.TestCase):
 
     def test_mark_to_market_missing_price_falls_back_to_raw(self):
         pdef = PortfolioDef(id="t3", pool="lm300500", rule="lm_value_v2", capital=100_000)
-        state = P.init_state(pdef)
-        state["holdings"] = {"999999": 1000}
-        state["cash"] = 90_000
         orig = P.PORT_DIR
-        P.PORT_DIR = self.raw_dir
+        P.PORT_DIR = self.raw_dir  # 必须先重定向再 init_state，否则污染真实 portfolios/ 目录
         try:
+            state = P.init_state(pdef)
+            state["holdings"] = {"999999": 1000}
+            state["cash"] = 90_000
             nav = P.mark_to_market("t3", state, {}, today=date(2026, 1, 6))
         finally:
             P.PORT_DIR = orig
         # 快照缺价 → 沿用 raw 最近收盘 11.0，而非计 0
         self.assertAlmostEqual(nav, 90_000 + 1000 * 11.0, places=2)
+
+
+class TestDeltaRebalance(unittest.TestCase):
+    """差额调仓：同目标重复调仓不应重复计费；权重漂移只交易差额。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self._orig = P.PORT_DIR
+        P.PORT_DIR = Path(self._tmp.name)
+
+    def tearDown(self):
+        P.PORT_DIR = self._orig
+        self._tmp.cleanup()
+
+    def test_same_target_no_churn(self):
+        pdef = PortfolioDef(id="d1", pool="lm300500", rule="lm_value_v3", capital=1_000_000)
+        state = P.init_state(pdef)
+        cost = CostProfile()
+        px = {"600001": 10.0}
+        P.do_rebalance("d1", state, {"600001": 1.0}, px, cost, today=date(2027, 1, 4))
+        cash1, sh1 = state["cash"], state["holdings"]["600001"]
+        P.do_rebalance("d1", state, {"600001": 1.0}, px, cost, today=date(2027, 2, 1))
+        self.assertEqual(state["holdings"]["600001"], sh1)
+        self.assertAlmostEqual(state["cash"], cash1, places=2)
+        self.assertEqual(len([t for t in state["trades"] if t["code"] == "600001"]), 1)
+
+    def test_weight_drift_trades_only_delta(self):
+        pdef = PortfolioDef(id="d2", pool="lm300500", rule="lm_value_v3", capital=1_000_000)
+        state = P.init_state(pdef)
+        cost = CostProfile()
+        P.do_rebalance("d2", state, {"600001": 0.5, "600002": 0.5},
+                       {"600001": 10.0, "600002": 10.0}, cost, today=date(2027, 1, 4))
+        sh1, sh2 = state["holdings"]["600001"], state["holdings"]["600002"]
+        n_before = len(state["trades"])
+        # 600001 涨到 20：只卖 600001 超配部分、买 600002 低配部分，不清仓
+        P.do_rebalance("d2", state, {"600001": 0.5, "600002": 0.5},
+                       {"600001": 20.0, "600002": 10.0}, cost, today=date(2027, 2, 1))
+        new_trades = state["trades"][n_before:]
+        sells = [t for t in new_trades if t["side"] == "sell"]
+        buys = [t for t in new_trades if t["side"] == "buy"]
+        self.assertTrue(sells and all(t["code"] == "600001" for t in sells))
+        self.assertTrue(buys and all(t["code"] == "600002" for t in buys))
+        self.assertGreater(state["holdings"]["600001"], 0)
+        self.assertLess(sells[0]["shares"], sh1)  # 只卖差额
+        v1 = state["holdings"]["600001"] * 20.0
+        v2 = state["holdings"]["600002"] * 10.0
+        self.assertLess(abs(v1 - v2) / (v1 + v2), 0.02)
+
+
+class TestDividendCredit(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        pd.DataFrame({
+            "代码": ["600001", "600001"],
+            "ex_date": pd.to_datetime(["2027-05-20", "2027-02-10"]),
+            "dps": [1.0, 0.5],
+        }).to_parquet(self.dir / "dividends.parquet", index=False)
+        self._p1 = unittest.mock.patch("core.data.fundamental_path",
+                                       lambda name: self.dir / f"{name}.parquet")
+        self._p2 = unittest.mock.patch("core.portfolio.PORT_DIR", self.dir)
+        self._p1.start()
+        self._p2.start()
+
+    def tearDown(self):
+        self._p1.stop()
+        self._p2.stop()
+        self._tmp.cleanup()
+
+    def test_credit_entitled_only_and_tax_10pct(self):
+        state = {"holdings": {"600001": 1000}, "holdings_since": {"600001": "2027-01-04"}, "cash": 0.0}
+        credits = P.credit_dividends(state, date(2027, 6, 1))
+        # 两次除息均在持有之后 → 1000*(1.0+0.5)*0.9 = 1350
+        self.assertEqual(len(credits), 2)
+        self.assertAlmostEqual(state["cash"], 1350.0, places=2)
+        # 幂等：同日重跑不重复入账
+        self.assertEqual(P.credit_dividends(state, date(2027, 6, 1)), [])
+        self.assertAlmostEqual(state["cash"], 1350.0, places=2)
+        # 买入晚于首次除息 → 只入账第二次
+        state2 = {"holdings": {"600001": 1000}, "holdings_since": {"600001": "2027-03-01"}, "cash": 0.0}
+        c2 = P.credit_dividends(state2, date(2027, 6, 1))
+        self.assertEqual(len(c2), 1)
+        self.assertAlmostEqual(state2["cash"], 900.0, places=2)
+
+
+class TestRebalanceWindow(unittest.TestCase):
+    def test_first_trading_day_and_calendar_lag_warning(self):
+        cal = pd.DatetimeIndex(pd.to_datetime(["2026-12-31", "2027-01-04", "2027-01-05"]))
+        state = {"last_rebalance": None}
+        ok, _ = P.rebalance_status(state, date(2027, 1, 4), months=set(range(1, 13)), cal=cal)
+        self.assertTrue(ok)
+        ok_later, msg_later = P.rebalance_status(state, date(2027, 1, 5), months=set(range(1, 13)), cal=cal)
+        self.assertFalse(ok_later)
+        self.assertIn("错过", msg_later)
+        # 日历未覆盖本月 → 明确"无法判定"，不再静默返回"等待首个交易日"
+        cal_lag = pd.DatetimeIndex(pd.to_datetime(["2026-11-30", "2026-12-31"]))
+        ok2, msg2 = P.rebalance_status(state, date(2027, 1, 4), months=set(range(1, 13)), cal=cal_lag)
+        self.assertFalse(ok2)
+        self.assertIn("无法判定", msg2)
 
 
 class TestTaxFormula(unittest.TestCase):

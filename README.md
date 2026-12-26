@@ -55,8 +55,11 @@ python -m venv ~/.local/share/venvs/quant
 python pipelines/fetch.py --pool lm300500 --tax
 python pipelines/update_data.py --workers 5     # 检查新鲜度+增量续尾
 
-# 日常运行：筛选→窗口内调仓→净值→监测
+# 日常运行：筛选→窗口内调仓→净值→监测（自动刷新交易日历与快照；熔断自动暂停调仓）
 python pipelines/run_daily.py
+
+# 年度权重重选建议稿（不改配置，人工审核后采纳）
+python pipelines/reweight.py --rule sc_lowturn_v1
 
 # 测试与回归
 python -m unittest discover -s tests

@@ -81,7 +81,7 @@ def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None, top_n=
         spot, spot_meta = D.get_spot()
     rq = latest_report_date()
     yjbb = D.get_yjbb(rq)
-    uni = resolve(pool_id)
+    uni = resolve(pool_id, save=write)  # 只读调用（write=False）不落盘池快照
 
     s = spot.copy()
     y = yjbb.copy()
@@ -128,6 +128,8 @@ def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None, top_n=
         df = df[df["price"] >= f["min_price"]]
     if "min_eps_ttm" in f:  # 质量底线（挡近零EPS导致的现金含量比值假象）
         df = df[df["eps_ttm"].notna() & (df["eps_ttm"] >= f["min_eps_ttm"])]
+    if f.get("require_cols"):  # 因子完整性过滤（取代旧 base_rule 的隐式依赖）
+        df = df.dropna(subset=list(f["require_cols"]))
 
     # 价量因子（小盘规则需要）：从仓库日线计算最新时点值
     pv_needed = {"turnover_20d", "reversal_20d", "vol_60d", "size"} & set(rule.factors)

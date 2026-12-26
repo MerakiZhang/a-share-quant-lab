@@ -49,6 +49,7 @@ class RuleDef:
     gates: dict = field(default_factory=dict)
     prereg: str = ""
     pool_compat: list = field(default_factory=list)  # 空=不限池子
+    capacity_note: str = ""
 
 
 @dataclass
@@ -67,13 +68,46 @@ def _load(path):
     return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
 
+# 嵌套配置的合法键（防止 YAML 拼写错误静默失效）
+ALLOWED_FILTER_KEYS = {"exclude_st", "min_amount", "min_market_cap", "pe_range", "pb_max",
+                       "min_price", "min_eps_ttm", "require_cols"}
+ALLOWED_NEUTRALIZE_KEYS = {"industry", "size_quintile"}
+ALLOWED_UNIVERSE_KEYS = {"base", "indices", "exclude", "filters"}
+ALLOWED_POOL_FILTER_KEYS = {"min_amount", "min_cap"}
+
+
+def _validated(d, cls, path, nested=None):
+    unknown = sorted(set(d) - set(cls.__dataclass_fields__))
+    if unknown:
+        raise ValueError(f"[配置校验] {path} 含未知键 {unknown}（拼写错误或字段已废弃）")
+    for k, allowed in (nested or {}).items():
+        if k in d and isinstance(d[k], dict):
+            bad = sorted(set(d[k]) - set(allowed))
+            if bad:
+                raise ValueError(f"[配置校验] {path} 的 {k} 含未知键 {bad}（合法键: {sorted(allowed)}）")
+    return d
+
+
 def load_pool(pool_id) -> PoolDef:
-    d = _load(CONFIG / "pools" / f"{pool_id}.yaml")
+    p = CONFIG / "pools" / f"{pool_id}.yaml"
+    d = _load(p)
+    _validated(d, PoolDef, p)
+    u = d.get("universe") or {}
+    if isinstance(u, dict):
+        bad = sorted(set(u) - ALLOWED_UNIVERSE_KEYS)
+        if bad:
+            raise ValueError(f"[配置校验] {p} 的 universe 含未知键 {bad}")
+        if isinstance(u.get("filters"), dict):
+            bad2 = sorted(set(u["filters"]) - ALLOWED_POOL_FILTER_KEYS)
+            if bad2:
+                raise ValueError(f"[配置校验] {p} 的 universe.filters 含未知键 {bad2}")
     return PoolDef(id=d["id"], universe=d.get("universe", {}), refresh=d.get("refresh", "quarterly"))
 
 
 def load_rule(rule_id) -> RuleDef:
-    d = _load(CONFIG / "rules" / f"{rule_id}.yaml")
+    p = CONFIG / "rules" / f"{rule_id}.yaml"
+    d = _load(p)
+    _validated(d, RuleDef, p, nested={"filters": ALLOWED_FILTER_KEYS, "neutralize": ALLOWED_NEUTRALIZE_KEYS})
     return RuleDef(**{k: v for k, v in d.items() if k in RuleDef.__dataclass_fields__})
 
 
@@ -82,6 +116,7 @@ def load_costs(name) -> CostProfile:
     if not p.exists():
         return CostProfile(name=name)
     d = _load(p)
+    _validated(d, CostProfile, p)
     return CostProfile(**{k: v for k, v in d.items() if k in CostProfile.__dataclass_fields__})
 
 
@@ -89,7 +124,12 @@ def load_portfolios() -> list:
     p = CONFIG / "portfolios.yaml"
     if not p.exists():
         return []
-    return [PortfolioDef(**d) for d in _load(p)]
+    items = _load(p) or []
+    out = []
+    for d in items:
+        _validated(d, PortfolioDef, p)
+        out.append(PortfolioDef(**d))
+    return out
 
 
 def list_pools():

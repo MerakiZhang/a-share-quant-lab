@@ -1,5 +1,5 @@
 id: sc_lowturn_v1
-status: validated                 # G1/G2/G3通过（2026-12-20），见 research/sc_liq/PREREG.md 裁决记录
+status: paper                     # G1/G2/G3通过（2026-12-20）进入模拟盘，见 research/sc_liq/PREREG.md 裁决记录
 factors:                          # 最新训练窗(2019-2025)WF选权，权重∝对齐IR；每年1月按协议重选
   turnover_20d: 0.307
   vol_60d: 0.212

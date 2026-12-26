@@ -21,6 +21,7 @@ def rolling_ic(pool_id, factors):
     panel = pd.read_parquet(p)
     cutoff = panel["date"].max() - pd.DateOffset(months=IC_WINDOW_MONTHS)
     recent = panel[panel["date"] >= cutoff]
+    recent = recent[recent["date"].dt.month.isin((3, 6, 9, 12))]  # 不重叠季末采样（与验证口径一致）
     out = {}
     for f, lb in factors.items():
         ics = []
@@ -39,12 +40,19 @@ def rolling_ic(pool_id, factors):
         aligned = s * (-1 if lb else 1)
         ir = float(aligned.mean() / aligned.std()) if aligned.std() > 0 else 0.0
         ok = abs(float(s.mean())) >= IC_WARN and ir >= IR_WARN
-        out[f] = {"ic_mean": round(float(s.mean()), 4), "aligned_ir": round(ir, 3),
-                  "n_months": len(ics), "status": "ok" if ok else "warn_decay"}
+        if ok:
+            st = "ok"
+        elif f.startswith("cash_quality") and float(aligned.mean()) < 0:
+            st = "negative"      # 核心因子对齐IC转负 → 停用复盘（规则见 MONITORING.md）
+        else:
+            st = "warn_decay"
+        out[f] = {"ic_mean": round(float(s.mean()), 4), "aligned_mean": round(float(aligned.mean()), 4),
+                  "aligned_ir": round(ir, 3), "n_months": len(ics), "status": st}
     return out
 
 
 def ew_nav(pool_id, start):
+    """股票池等权基准：季度再平衡、含分红(hfq)、无成本——与回测"池等权"口径一致。"""
     from pipelines.universe import resolve
     codes = resolve(pool_id, save=False)["code"].tolist()
     closes = {}
@@ -55,8 +63,28 @@ def ew_nav(pool_id, start):
             closes[c] = df.set_index("date")["close"]
     px = pd.DataFrame(closes).sort_index()
     px = px[px.index >= pd.Timestamp(start)]
-    ew = px.pct_change().mean(axis=1).fillna(0)
-    return (1 + ew).cumprod()
+    if len(px) < 2:
+        return pd.Series(dtype=float)
+    ret = px.pct_change().fillna(0.0)
+    months = px.index.to_period("M")
+    w = pd.Series(0.0, index=px.columns)
+    first_valid = px.iloc[0].notna()
+    w[first_valid] = 1.0 / max(int(first_valid.sum()), 1)
+    nav, val = [], 1.0
+    for i, dt in enumerate(px.index):
+        r = ret.loc[dt]
+        growth = float((w * (1 + r)).sum())
+        if growth <= 0:
+            growth = 1.0
+        val *= growth
+        w = w * (1 + r) / growth
+        nav.append(val)
+        # 季末最后一个交易日后 → 次月首个交易日重置等权
+        if i + 1 < len(px) and months[i + 1] != months[i] and months[i + 1].month in (1, 4, 7, 10):
+            valid = px.loc[dt].notna()
+            w = pd.Series(0.0, index=px.columns)
+            w[valid] = 1.0 / max(int(valid.sum()), 1)
+    return pd.Series(nav, index=px.index)
 
 
 def circuit_breaker(pid, pool_id):
@@ -87,10 +115,18 @@ def run(pdef):
     ic = rolling_ic(pdef.pool, factors)
     cb = circuit_breaker(pdef.id, pdef.pool)
     warns = [f for f, v in ic.items() if v.get("status") == "warn_decay"]
+    negs = [f for f, v in ic.items() if v.get("status") == "negative"]
+    if cb["status"] == "TRIGGERED_review":
+        action = "熔断：暂停调仓并强制复盘"
+    elif negs:
+        action = f"核心因子对齐IC转负（{','.join(negs)}）：停用该因子并全面复盘（不自动改权重，人工决策）"
+    elif warns:
+        action = "降权/剔除衰减因子并复核"
+    else:
+        action = "正常跟踪"
     status = {"portfolio": pdef.id, "checked_at": datetime.now().isoformat(timespec="seconds"),
               "factor_ic": ic, "circuit_breaker": cb, "warnings": warns,
-              "action": ("熔断：暂停并复盘" if cb["status"] == "TRIGGERED_review"
-                         else "降权/剔除衰减因子并复核" if warns else "正常跟踪")}
+              "core_negative": negs, "action": action}
     out = ROOT / "portfolios" / pdef.id / "monitoring.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(status, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -74,8 +74,16 @@ def composite(cs, factors, lower_better, financials="none", industry_method="pla
 
 
 def apply_rule_score(cs, rule):
-    """按 RuleDef 打分；financials=exclude 时先剔除金融股。"""
-    d = cs.dropna(subset=list(rule.factors))
+    """按 RuleDef 打分；financials=exclude 时先剔除金融股；
+    financials=renorm 时金融股只要求非现金类因子完整（现金含量对金融股不适用，缺失不应剔除该股）。"""
+    need = list(rule.factors)
+    if rule.financials == "renorm" and "industry" in cs:
+        fin = fin_mask(cs["industry"])
+        noncash = [f for f in need if not f.startswith("cash_quality")]
+        bad = (fin & cs[noncash].isna().any(axis=1)) | (~fin & cs[need].isna().any(axis=1))
+        d = cs[~bad].copy()
+    else:
+        d = cs.dropna(subset=need).copy()
     if rule.financials == "exclude":
         d = d[~fin_mask(d["industry"])]
     if d.empty:

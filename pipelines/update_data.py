@@ -37,7 +37,13 @@ def main():
     ap.add_argument("--skip-dividends", action="store_true")
     args = ap.parse_args()
 
-    # 1. 指数续尾 → 最新交易日
+    # 1. 指数续尾 → 最新交易日；同时刷新前瞻交易日历（窗口判定用）
+    try:
+        cal = D.update_trade_calendar()
+        if cal is not None:
+            print(f"[日历] 交易日历缓存至 {pd.to_datetime(cal['date']).max().date()}（{len(cal)} 行）", flush=True)
+    except Exception as e:
+        print(f"[日历] 交易日历刷新失败: {type(e).__name__} {str(e)[:100]}", flush=True)
     for ic in INDICES:
         try:
             df = D.update_index(ic)
@@ -63,7 +69,7 @@ def main():
         codes = resolve(args.pool, save=False)["code"].tolist()
     else:
         codes = sorted(p.name for p in (D.DATA / "market").iterdir() if p.is_dir())
-    rep = D.check_freshness(codes, target_date=target)
+    rep = D.check_freshness(codes, kinds=("raw", "hfq", "hfq_tax"), target_date=target)
     for k, v in rep.items():
         print(f"[检查] {k}: 落后 {v['stale_count']}/{len(codes)}，最新日期分布 {v['top_last_dates']}", flush=True)
     if args.check_only:
@@ -75,9 +81,19 @@ def main():
     stats, changed, failed = D.update_market(codes, target_date=target,
                                              workers=args.workers, log=log)
 
-    # 6. 税务行情重建（仅 hfq 变更的代码）
-    if changed["hfq"]:
-        build_tax_bars(changed["hfq"], force=True)
+    # 6. 税务行情重建：本轮 hfq 变更的 + hfq_tax 落后于 hfq 的（如上次中断/单独更新留下的陈旧税行情）
+    stale_tax = []
+    for c in codes:
+        hp, tp = D.market_path(c, "hfq"), D.market_path(c, "hfq_tax")
+        if not hp.exists():
+            continue
+        if not tp.exists() or D.last_local_date(c, "hfq_tax") < D.last_local_date(c, "hfq"):
+            stale_tax.append(c)
+    rebuild = sorted(set(changed["hfq"]) | set(stale_tax))
+    if rebuild:
+        build_tax_bars(rebuild, force=True)
+        if stale_tax:
+            print(f"[税务行情] 其中 {len(stale_tax)} 只为陈旧补建（hfq_tax 落后于 hfq）", flush=True)
 
     # 7. 活跃池快照存档（向前积累，缓解幸存者偏差）
     for pool in sorted({p.pool for p in load_portfolios()}):

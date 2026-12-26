@@ -1,0 +1,39 @@
+{
+  "rule": "lm_value_v3",
+  "pool": "lm300500",
+  "train_end": "2026-01-01",
+  "panel_max_date": "2026-12-31",
+  "current_weights": {
+    "cash_quality_ttm": 0.4,
+    "pb": 0.35,
+    "pe_ttm": 0.25
+  },
+  "proposed_weights": {
+    "cash_quality_ttm": 0.6932,
+    "pb": 0.3068
+  },
+  "factor_stats": {
+    "cash_quality_ttm": {
+      "n": 27,
+      "ic_mean": 0.0251,
+      "ir": 0.7477,
+      "pos_rate": 0.8148,
+      "t_stat": 3.8851
+    },
+    "pb": {
+      "n": 28,
+      "ic_mean": -0.0344,
+      "ir": -0.3309,
+      "pos_rate": 0.6429,
+      "t_stat": -1.7509
+    },
+    "pe_ttm": {
+      "n": 27,
+      "ic_mean": -0.0181,
+      "ir": -0.1864,
+      "pos_rate": 0.5926,
+      "t_stat": -0.9684
+    }
+  },
+  "note": "建议稿，未自动改配置；采纳须人工审核 + 回归验证 + 记录裁决"
+}

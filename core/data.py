@@ -81,9 +81,9 @@ def _fetch_spot_tx():
     })
 
 
-def get_spot(max_age_hours=12):
+def get_spot(max_age_hours=12, force=False):
     p, m = DATA / "spot" / "spot.parquet", DATA / "spot" / "spot.meta.json"
-    if p.exists() and m.exists():
+    if p.exists() and m.exists() and not force:
         meta = json.loads(m.read_text(encoding="utf-8"))
         if time.time() - meta["ts"] < max_age_hours * 3600:
             return pd.read_parquet(p), meta
@@ -153,6 +153,35 @@ def get_constituents(index_code, max_age_days=90):
     p.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(p, index=False)
     return df
+
+
+# ---------- 交易日历（前瞻缓存，调仓窗口判定用） ----------
+def trade_calendar_path():
+    return DATA / "calendar" / "trade_dates.parquet"
+
+
+def update_trade_calendar(max_age_days=7, force=False):
+    """刷新交易所交易日历缓存（akshare 新浪日历）。失败回退旧缓存，不抛异常。"""
+    p = trade_calendar_path()
+    if p.exists() and not force and time.time() - p.stat().st_mtime < max_age_days * 86400:
+        return pd.read_parquet(p)
+    try:
+        df = fetch_retry(ak.calendar_trade_date_hist_sina)
+        out = pd.DataFrame({"date": pd.to_datetime(df.iloc[:, 0])}).dropna().sort_values("date")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        out.to_parquet(p, index=False)
+        return out
+    except Exception as e:
+        if p.exists():
+            print(f"[交易日历] 接口失败（{type(e).__name__}），回退缓存", flush=True)
+            return pd.read_parquet(p)
+        print(f"[交易日历] 接口失败且无缓存: {type(e).__name__}", flush=True)
+        return None
+
+
+def get_trade_calendar():
+    p = trade_calendar_path()
+    return pd.read_parquet(p)["date"] if p.exists() else None
 
 
 # ---------- 日线（腾讯→东财降级，仓库增量） ----------

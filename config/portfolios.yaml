@@ -11,7 +11,6 @@
   rule: lm_value_v3
   capital: 1000000
   start: "2026-12-20"
-  base_rule: lm_value_v2    # 兼容旧v3实现的因子完整性过滤
   top_n: 2
   rebalance: monthly    # 2026-12-26决策：集中价值仓月度重排名更快退出价值陷阱（WF +25.1% vs 季度+14.2%）
 - id: sc_v1_paper

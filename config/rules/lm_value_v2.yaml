@@ -1,12 +1,12 @@
 id: lm_value_v2
-status: paper                     # 已验证，模拟盘运行中（原v2规格）
+status: retired                  # 已退役：5只方案下停用（与v3头部高度重合），仅作研究存档与回归基准
 factors:
   cash_quality: 0.40              # 累计口径 OCF/EPS
   pb: 0.35
   pe_ttm: 0.25
 lower_better: [pb, pe_ttm]
 financials: none
-neutralize: {industry: plain, size: false}
+neutralize: {industry: plain, size_quintile: false}
 rebalance: quarterly
 top_n: 25
 filters:

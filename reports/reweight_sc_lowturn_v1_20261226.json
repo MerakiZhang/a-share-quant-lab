@@ -1,0 +1,67 @@
+{
+  "rule": "sc_lowturn_v1",
+  "pool": "sc_liq",
+  "train_end": "2026-01-01",
+  "panel_max_date": "2026-12-31",
+  "current_weights": {
+    "turnover_20d": 0.307,
+    "vol_60d": 0.212,
+    "pb": 0.153,
+    "cash_quality_ttm": 0.139,
+    "reversal_20d": 0.106,
+    "size": 0.083
+  },
+  "proposed_weights": {
+    "turnover_20d": 0.2549,
+    "vol_60d": 0.2167,
+    "pb": 0.1673,
+    "cash_quality_ttm": 0.1358,
+    "reversal_20d": 0.1297,
+    "size": 0.0956
+  },
+  "factor_stats": {
+    "turnover_20d": {
+      "n": 28,
+      "ic_mean": -0.1176,
+      "ir": -1.5958,
+      "pos_rate": 0.9643,
+      "t_stat": -8.4444
+    },
+    "vol_60d": {
+      "n": 28,
+      "ic_mean": -0.1247,
+      "ir": -1.3566,
+      "pos_rate": 0.8929,
+      "t_stat": -7.1784
+    },
+    "pb": {
+      "n": 28,
+      "ic_mean": -0.0911,
+      "ir": -1.0473,
+      "pos_rate": 0.8929,
+      "t_stat": -5.5418
+    },
+    "cash_quality_ttm": {
+      "n": 27,
+      "ic_mean": 0.0276,
+      "ir": 0.85,
+      "pos_rate": 0.7407,
+      "t_stat": 4.4165
+    },
+    "reversal_20d": {
+      "n": 28,
+      "ic_mean": -0.0607,
+      "ir": -0.812,
+      "pos_rate": 0.7857,
+      "t_stat": -4.2969
+    },
+    "size": {
+      "n": 28,
+      "ic_mean": -0.0692,
+      "ir": -0.5983,
+      "pos_rate": 0.7143,
+      "t_stat": -3.166
+    }
+  },
+  "note": "建议稿，未自动改配置；采纳须人工审核 + 回归验证 + 记录裁决"
+}
