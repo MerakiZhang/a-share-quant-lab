@@ -78,6 +78,15 @@ def asof_trading_day(today=None, cal=None):
     return days[-1].date() if len(days) else today
 
 
+def prev_trading_day(day, cal=None):
+    """给定交易日之前最近的交易日（信号日 T-1）：调仓日信号用 T-1 收盘数据，与回测口径一致。"""
+    cal = cal if cal is not None else trading_calendar()
+    days = cal[cal < pd.Timestamp(day)]
+    if len(days):
+        return days[-1].date()
+    return day if isinstance(day, date) else pd.Timestamp(day).date()
+
+
 def first_trading_day(year, month, cal=None):
     cal = cal if cal is not None else trading_calendar()
     days = cal[(cal.year == year) & (cal.month == month)]

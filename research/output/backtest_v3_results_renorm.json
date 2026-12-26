@@ -1,26 +1,26 @@
 {
   "full_v3_renorm": {
-    "total_return": 2.9595975602140534,
-    "annual_return": 0.21079658711640503,
-    "sharpe": 0.9653892373516609,
-    "max_drawdown": -0.23063428403607145,
+    "total_return": 2.1892787067773662,
+    "annual_return": 0.1749281496796451,
+    "sharpe": 0.8861205369145765,
+    "max_drawdown": -0.2073286185936204,
     "n_days": 1813
   },
   "wf_v3_2023_renorm": {
-    "total_return": 0.0010342707189905376,
-    "annual_return": 0.001081503614683399,
-    "sharpe": -0.1283672454316181,
-    "max_drawdown": -0.14050403439203996,
+    "total_return": -0.025353856886970005,
+    "annual_return": -0.026495621877983155,
+    "sharpe": -0.38460102106323735,
+    "max_drawdown": -0.1631643279056164,
     "n_days": 241,
     "weights": {
       "cash_quality_ttm": 1.0
     }
   },
   "wf_v3_2024_renorm": {
-    "total_return": 0.23599426313694583,
-    "annual_return": 0.24800514614770752,
-    "sharpe": 0.9260687766227229,
-    "max_drawdown": -0.14987161439221808,
+    "total_return": 0.1830490270530345,
+    "annual_return": 0.1921607468060702,
+    "sharpe": 0.7966607584068393,
+    "max_drawdown": -0.12896128076772528,
     "n_days": 241,
     "weights": {
       "cash_quality_ttm": 0.743,
@@ -28,10 +28,10 @@
     }
   },
   "wf_v3_2025_renorm": {
-    "total_return": 0.469324585577634,
-    "annual_return": 0.49287497309305084,
-    "sharpe": 2.3519956520798524,
-    "max_drawdown": -0.14411236716242626,
+    "total_return": 0.41933805116576095,
+    "annual_return": 0.4400261711020579,
+    "sharpe": 2.741155651803018,
+    "max_drawdown": -0.09836887007964801,
     "n_days": 242,
     "weights": {
       "cash_quality_ttm": 0.684,
@@ -39,10 +39,10 @@
     }
   },
   "wf_v3_2026_renorm": {
-    "total_return": -0.010523558653584009,
-    "annual_return": -0.011425560268600199,
-    "sharpe": -0.11979394485817711,
-    "max_drawdown": -0.2542773863213559,
+    "total_return": -0.042590419310339356,
+    "annual_return": -0.04617595488574022,
+    "sharpe": -0.3954250432397205,
+    "max_drawdown": -0.163130483251422,
     "n_days": 232,
     "weights": {
       "cash_quality_ttm": 0.693,

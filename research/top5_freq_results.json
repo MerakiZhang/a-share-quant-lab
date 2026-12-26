@@ -1,142 +1,142 @@
 {
   "lm_full_quarterly": {
-    "total_return": 0.058188231315623895,
-    "annual_return": 0.007892357345920864,
-    "sharpe": -0.041727027812996365,
-    "max_drawdown": -0.4232007275666525,
+    "total_return": 0.9640559328569618,
+    "annual_return": 0.09836643672377465,
+    "sharpe": 0.30797312658376585,
+    "max_drawdown": -0.36063198792314966,
     "n_days": 1813
   },
   "lm_wf_2023_quarterly": {
-    "total_return": 0.09463769607372008,
-    "annual_return": 0.09916483242864027,
-    "sharpe": 0.26643601505828546,
-    "max_drawdown": -0.22583577274605038,
+    "total_return": -0.04486321923001846,
+    "annual_return": -0.046862187409475564,
+    "sharpe": -0.22273296405662774,
+    "max_drawdown": -0.32981307812157634,
     "n_days": 241
   },
   "lm_wf_2024_quarterly": {
-    "total_return": 0.5496797567399094,
-    "annual_return": 0.5809757297154841,
-    "sharpe": 1.67512736916079,
-    "max_drawdown": -0.17128905249199045,
+    "total_return": 0.12640298065047073,
+    "annual_return": 0.13253924093477387,
+    "sharpe": 0.32414563512902417,
+    "max_drawdown": -0.2538481164444514,
     "n_days": 241
   },
   "lm_wf_2025_quarterly": {
-    "total_return": 0.19170262916564806,
-    "annual_return": 0.20037054838446644,
-    "sharpe": 0.8310021365822275,
-    "max_drawdown": -0.1250394020698642,
+    "total_return": 0.04800480657048656,
+    "annual_return": 0.050037313381654736,
+    "sharpe": 0.14004423526580667,
+    "max_drawdown": -0.2092296455609961,
     "n_days": 242
   },
   "lm_wf_2026_quarterly": {
-    "total_return": -0.29363444467193167,
-    "annual_return": -0.31448838706962534,
-    "sharpe": -1.0586891578207125,
-    "max_drawdown": -0.45697043998242626,
+    "total_return": -0.31233204462715836,
+    "annual_return": -0.3341755836569442,
+    "sharpe": -1.5173075848276683,
+    "max_drawdown": -0.37786085599349695,
     "n_days": 232
   },
   "lm_full_monthly": {
-    "total_return": 1.131733455527867,
-    "annual_return": 0.11094511595819112,
-    "sharpe": 0.31660949628190715,
-    "max_drawdown": -0.40883805491952685,
+    "total_return": 1.1170706496834741,
+    "annual_return": 0.10987982282122366,
+    "sharpe": 0.3529030905079026,
+    "max_drawdown": -0.28152817572108935,
     "n_days": 1813
   },
   "lm_wf_2023_monthly": {
-    "total_return": 0.10804723773120717,
-    "annual_return": 0.11324833848941185,
-    "sharpe": 0.31907488028835773,
-    "max_drawdown": -0.20686933399974095,
+    "total_return": 0.130302057733382,
+    "annual_return": 0.13663881801145905,
+    "sharpe": 0.41421429243181945,
+    "max_drawdown": -0.21849688982505133,
     "n_days": 241
   },
   "lm_wf_2024_monthly": {
-    "total_return": 0.47431407389751845,
-    "annual_return": 0.5006692761488112,
-    "sharpe": 1.4449015394856466,
-    "max_drawdown": -0.15818391051595382,
+    "total_return": 0.1895371898786984,
+    "annual_return": 0.19899815600803272,
+    "sharpe": 0.5325219451142169,
+    "max_drawdown": -0.24639640230631987,
     "n_days": 241
   },
   "lm_wf_2025_monthly": {
-    "total_return": 0.1895052054373232,
-    "annual_return": 0.1980657663360028,
-    "sharpe": 0.8413760061028108,
-    "max_drawdown": -0.1250394020698642,
+    "total_return": 0.011743799826457568,
+    "annual_return": 0.012232037009116015,
+    "sharpe": -0.036372536991519364,
+    "max_drawdown": -0.241416838116008,
     "n_days": 242
   },
   "lm_wf_2026_monthly": {
-    "total_return": 0.17619630111469764,
-    "annual_return": 0.19276710943358277,
-    "sharpe": 0.39954806444325397,
-    "max_drawdown": -0.2915803600854553,
+    "total_return": -0.32641429232418073,
+    "annual_return": -0.3489727833146914,
+    "sharpe": -1.601492410854904,
+    "max_drawdown": -0.3896065559540832,
     "n_days": 232
   },
   "sc_full_quarterly": {
-    "total_return": 4.69798462561996,
-    "annual_return": 0.2736272401425064,
-    "sharpe": 0.9019404575160493,
-    "max_drawdown": -0.3976630075869647,
+    "total_return": 6.110724553901202,
+    "annual_return": 0.31344755593657836,
+    "sharpe": 1.0474353028546646,
+    "max_drawdown": -0.41843235565137604,
     "n_days": 1813
   },
   "sc_wf_2023_quarterly": {
-    "total_return": 0.6609976042142485,
-    "annual_return": 0.6999155335013625,
-    "sharpe": 2.906679589417631,
-    "max_drawdown": -0.16390285189598464,
+    "total_return": 0.43357734405605086,
+    "annual_return": 0.4573393195252957,
+    "sharpe": 1.9088976700216984,
+    "max_drawdown": -0.2002229349186767,
     "n_days": 241
   },
   "sc_wf_2024_quarterly": {
-    "total_return": -0.11924934201703163,
-    "annual_return": -0.12433923266289948,
-    "sharpe": -0.3926531915531094,
-    "max_drawdown": -0.373492169287041,
+    "total_return": 0.07338424379506914,
+    "annual_return": 0.07685934454555188,
+    "sharpe": 0.15532099206413238,
+    "max_drawdown": -0.3376443400011534,
     "n_days": 241
   },
   "sc_wf_2025_quarterly": {
-    "total_return": 0.5568516804557568,
-    "annual_return": 0.5855916153968939,
-    "sharpe": 2.198917109254248,
-    "max_drawdown": -0.17316666958690086,
+    "total_return": 0.5915737582639942,
+    "annual_return": 0.6224328052771482,
+    "sharpe": 2.3288258724891433,
+    "max_drawdown": -0.17116811071741334,
     "n_days": 242
   },
   "sc_wf_2026_quarterly": {
-    "total_return": -0.11628623649391301,
-    "annual_return": -0.12565403470075742,
-    "sharpe": -0.5246512757919313,
-    "max_drawdown": -0.21209189430791253,
+    "total_return": 0.4659625113114221,
+    "annual_return": 0.515108731168743,
+    "sharpe": 1.8063121490852232,
+    "max_drawdown": -0.26507972069243024,
     "n_days": 232
   },
   "sc_full_monthly": {
-    "total_return": 2.8348021692072014,
-    "annual_return": 0.2054189600603804,
-    "sharpe": 0.7122019441573366,
-    "max_drawdown": -0.3573809945865857,
+    "total_return": 2.003892543082601,
+    "annual_return": 0.16518875920666387,
+    "sharpe": 0.5402560795055011,
+    "max_drawdown": -0.39151867659025386,
     "n_days": 1813
   },
   "sc_wf_2023_monthly": {
-    "total_return": 0.22379299861665602,
-    "annual_return": 0.23512591013496986,
-    "sharpe": 1.1989393645340265,
-    "max_drawdown": -0.11033329339581976,
+    "total_return": 0.12175821616687976,
+    "annual_return": 0.12765647688552906,
+    "sharpe": 0.5965677210580891,
+    "max_drawdown": -0.12646862312839424,
     "n_days": 241
   },
   "sc_wf_2024_monthly": {
-    "total_return": -0.01366721382861047,
-    "annual_return": -0.014286551579860585,
-    "sharpe": -0.0873620907442131,
-    "max_drawdown": -0.3395845882391092,
+    "total_return": -0.11954442738328397,
+    "annual_return": -0.124646001165031,
+    "sharpe": -0.3642532112006797,
+    "max_drawdown": -0.3509433028879423,
     "n_days": 241
   },
   "sc_wf_2025_monthly": {
-    "total_return": 0.4626221919337299,
-    "annual_return": 0.4857844250285397,
-    "sharpe": 1.7361994270108523,
-    "max_drawdown": -0.18946034541482892,
+    "total_return": 0.3635079404830459,
+    "annual_return": 0.3810901822721571,
+    "sharpe": 1.446471374898364,
+    "max_drawdown": -0.1562040280647118,
     "n_days": 242
   },
   "sc_wf_2026_monthly": {
-    "total_return": 0.07566263301676202,
-    "annual_return": 0.08244734327067738,
-    "sharpe": 0.22715387452762106,
-    "max_drawdown": -0.17600948214842993,
+    "total_return": 0.12096137851563804,
+    "annual_return": 0.1320502520094362,
+    "sharpe": 0.37057856525542376,
+    "max_drawdown": -0.18896465883776614,
     "n_days": 232
   }
 }

@@ -83,7 +83,8 @@ def run_sc(monthly):
                 weights, _ = scb.train_weights(panel, pd.Timestamp(f"{y}-01-01"))
             if not weights:
                 weights = scb.HYP
-            s = scb.build_schedule(panel, weights, cal, raw, sig_start, sig_end, top_n=3)
+            # 与生产 sc 规则口径一致：双护栏开启（price>=3、eps_ttm>=0.05）
+            s = scb.build_schedule(panel, weights, cal, raw, sig_start, sig_end, top_n=3, guard=True)
             s = {d: w for d, w in s.items() if start <= d <= end}
             r = PL.run_backtest(bars, s, cost, start, end, cash=1_000_000)
             p = PL.perf(r, start, end)

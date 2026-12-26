@@ -4,6 +4,7 @@ headline 显著性用季末不重叠采样（3月持有）；月度重叠口径�
 金融股（银行/证券/保险）：现金含量因子不适用，仅用 PB/PE 打分（权重重归一）。
 """
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +13,14 @@ import pandas as pd
 BASE = Path(__file__).resolve().parent
 DATA = BASE / "data"
 OUT = BASE / "output"
+ROOT = BASE.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from core import data as D  # noqa: E402
+from core.filters import apply_panel_filters  # noqa: E402
+from core.schema import load_rule  # noqa: E402
+
+RULE_V3 = load_rule("lm_value_v3")  # 筛选口径与生产一致
 
 FACTORS = {"cash_quality_ttm": False, "pb": True, "pe_ttm": True}
 WEIGHTS = {"cash_quality_ttm": (0.40, False), "pb": (0.35, True), "pe_ttm": (0.25, True)}
@@ -80,8 +89,12 @@ def ic_series(panel, factor_col, quarterly_only=False, lower_better=False):
 
 
 def main():
-    panel = pd.read_parquet(DATA / "panel.parquet")
+    panel = pd.read_parquet(D.panel_path("lm300500"))  # 仓库面板（含 size，2026-12-26起统一到 data/ 源）
     panel = panel[panel["fwd_ret_3m"].notna()]
+    n0 = len(panel)
+    panel = pd.concat([apply_panel_filters(cs, RULE_V3) for _, cs in panel.groupby("date")],
+                      ignore_index=True)
+    print(f"[v3筛选对齐] 应用生产筛选(pe<=60/pb<=10/流动性/市值) 面板行数 {n0} -> {len(panel)}", flush=True)
     panel["composite"] = np.nan
     for t, cs in panel.groupby("date"):
         d = cs.dropna(subset=list(WEIGHTS))

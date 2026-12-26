@@ -8,6 +8,7 @@ import pandas as pd
 
 from core import data as D
 from core.factors import apply_rule_score
+from core.filters import apply_filters
 from core.pipeline import latest_report_date, quarter_ends, _num
 from core.schema import load_rule
 from pipelines.universe import resolve
@@ -71,71 +72,136 @@ def _price_volume(codes, needed):
     return pd.DataFrame.from_dict(rows, orient="index")
 
 
-def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None, top_n=None):
-    """spot_df: 可选冻结快照（回归测试用）；top_n: 组合级持仓数覆盖（缺省用规则值）。"""
+def _asof_market(codes, ref, shares_map, pv_needed):
+    """按 ref（含）截断的历史截面 + 价量因子（口径对齐研究面板）。
+
+    price=raw不复权收盘(≤ref)；amount=price×volume（volume为股数）；
+    market_cap=price×总股本（总股本由快照 总市值/最新价 反推，假定近期不变）；
+    pb/pe_ttm 由调用方用 rq 期 bps/eps_ttm 合成。用于调仓日"T-1 数据出信号"。
+    """
+    rows = {}
+    ref = pd.Timestamp(ref)
+    for c in codes:
+        hp, rp = D.market_path(c, "hfq"), D.market_path(c, "raw")
+        if not (hp.exists() and rp.exists()):
+            continue
+        h = pd.read_parquet(hp).rename(columns=str.lower)
+        r = pd.read_parquet(rp)
+        r["日期"] = pd.to_datetime(r["日期"])
+        h["date"] = pd.to_datetime(h["date"])
+        r = r[r["日期"] <= ref].sort_values("日期")
+        h = h[h["date"] <= ref].sort_values("date")
+        if len(r) == 0 or len(h) == 0:
+            continue
+        price = float(r["收盘"].iloc[-1])
+        to_series = r.set_index("日期")["换手率"].dropna()
+        vol = float(h["volume"].iloc[-1])
+        row = {"price": price,
+               "amount": price * vol if vol and vol > 0 else float("nan")}
+        sh = shares_map.get(c)
+        row["market_cap"] = price * sh if (sh and sh > 0) else float("nan")
+        close = h.set_index("date")["close"]
+        if len(close) >= 61 and len(to_series) >= 21:
+            ret = close.pct_change()
+            if "turnover_20d" in pv_needed:
+                row["turnover_20d"] = float(to_series.iloc[-20:].mean())
+            if "reversal_20d" in pv_needed:
+                row["reversal_20d"] = float(close.iloc[-1] / close.iloc[-21] - 1)
+            if "vol_60d" in pv_needed:
+                row["vol_60d"] = float(ret.iloc[-60:].std())
+            if "size" in pv_needed:
+                t = float(to_series.iloc[-1])
+                row["size"] = price * (vol / (t / 100)) if (t > 0 and vol > 0) else float("nan")
+        rows[c] = row
+    return pd.DataFrame.from_dict(rows, orient="index")
+
+
+def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None, top_n=None, asof_date=None):
+    """spot_df: 可选冻结快照（回归测试用）；top_n: 组合级持仓数覆盖（缺省用规则值）。
+    asof_date: 信号数据截止日（如调仓日的上一交易日）——按该日收盘重建截面，
+    与回测"月末T出信号、T+1执行"一致，避免同日收盘既做因子输入又做成交价。None=用最新快照。
+    """
     rule = load_rule(rule_id)
     n = top_n or rule.top_n
     if spot_df is not None:
         spot, spot_meta = spot_df, {"source": "frozen_fixture", "fetched_at": "fixture"}
     else:
         spot, spot_meta = D.get_spot()
-    rq = latest_report_date()
+    asof_ts = pd.Timestamp(asof_date).date() if asof_date else None
+    rq = latest_report_date(asof_ts) if asof_ts else latest_report_date()
     yjbb = D.get_yjbb(rq)
     uni = resolve(pool_id, save=write)  # 只读调用（write=False）不落盘池快照
 
-    s = spot.copy()
-    y = yjbb.copy()
-    s["代码"] = s["代码"].astype(str)
-    y["股票代码"] = y["股票代码"].astype(str)
-    df = s.merge(y, left_on="代码", right_on="股票代码", how="inner")
-    df = df[df["代码"].isin(set(uni["code"]))]
-    df = df.rename(columns={
-        "股票简称": "name", "最新价": "price", "成交额": "amount",
-        "总市值": "market_cap", "市盈率-动态": "pe", "市净率": "pb",
-        "每股收益": "eps", "每股经营现金流量": "ocf_ps", "所处行业": "industry",
-    })
-    df["cash_quality"] = df["ocf_ps"] / df["eps"].where(df["eps"] > 0)
-    df["pe_ttm"] = df["pe"]  # 实盘快照PE为TTM口径，映射到规范因子名
-    codes = set(df["代码"])
-    eps_ttm, ocf_ttm = _ttm_map(codes, rq)
-    df["cash_quality_ttm"] = [
-        (ocf_ttm[c] / eps_ttm[c]) if (eps_ttm.get(c) and eps_ttm[c] > 0 and ocf_ttm.get(c) is not None) else float("nan")
-        for c in df["代码"]
-    ]
-    df["eps_ttm"] = [eps_ttm.get(c) for c in df["代码"]]
-
-    # PE 口径守卫：东财快照 PE 为动态（年化）口径，与研究/腾讯 TTM 口径不一致。
-    # 东财来源时用 价格/EPS_TTM 重算，保证 pe_ttm 因子口径恒定（腾讯来源已是 TTM，不动）。
-    if "东财" in str(spot_meta.get("source", "")):
-        e = pd.Series([eps_ttm.get(c) for c in df["代码"]], index=df.index)
-        pe_calc = df["price"] / e.where(e > 0)
-        df["pe"] = pe_calc.where(pe_calc.notna(), df["pe"])
-        df["pe_ttm"] = df["pe"]
-
-    f = rule.filters
-    if f.get("exclude_st", True):
-        df = df[~df["name"].str.contains("ST|退", na=False)]
-    df = df[df["price"].notna() & (df["amount"] >= f.get("min_amount", 0))]
-    df = df[df["market_cap"] >= f.get("min_market_cap", 0)]
-    if "pe_range" in f:
-        lo, hi = f["pe_range"]
-        df = df[df["pe"].notna() & (df["pe"] > lo) & (df["pe"] <= hi)]
-    if "pb_max" in f:
-        df = df[df["pb"].notna() & (df["pb"] > 0) & (df["pb"] <= f["pb_max"])]
-    elif "pb" in rule.factors:
-        df = df[df["pb"].notna() & (df["pb"] > 0)]
-    if "min_price" in f:  # 价格缓冲（防面值退市线贴近股）
-        df = df[df["price"] >= f["min_price"]]
-    if "min_eps_ttm" in f:  # 质量底线（挡近零EPS导致的现金含量比值假象）
-        df = df[df["eps_ttm"].notna() & (df["eps_ttm"] >= f["min_eps_ttm"])]
-    if f.get("require_cols"):  # 因子完整性过滤（取代旧 base_rule 的隐式依赖）
-        df = df.dropna(subset=list(f["require_cols"]))
-
-    # 价量因子（小盘规则需要）：从仓库日线计算最新时点值
     pv_needed = {"turnover_20d", "reversal_20d", "vol_60d", "size"} & set(rule.factors)
-    if pv_needed:
-        pv = _price_volume(set(df["代码"]), pv_needed)
-        df = df.merge(pv, left_on="代码", right_index=True, how="left")
+    if asof_ts:
+        # 信号按 asof 日（调仓日的上一交易日）收盘重建截面——与回测"月末T出信号、T+1执行"一致
+        ref = pd.Timestamp(asof_ts)
+        s = spot.copy()
+        s["代码"] = s["代码"].astype(str)
+        s = s[s["代码"].isin(set(uni["code"]))]
+        p0 = pd.to_numeric(s["最新价"], errors="coerce")
+        c0 = pd.to_numeric(s["总市值"], errors="coerce")
+        shares_map = {cd: float(cv) / float(pv) for cd, pv, cv in zip(s["代码"], p0, c0)
+                      if pd.notna(pv) and pv > 0 and pd.notna(cv) and cv > 0}
+        mk = _asof_market(s["代码"].tolist(), ref, shares_map, pv_needed)
+        mk = mk.rename_axis("代码").reset_index()
+        y = yjbb.copy()
+        y["股票代码"] = y["股票代码"].astype(str)
+        df = mk.merge(y, left_on="代码", right_on="股票代码", how="inner")
+        df["name"] = df["股票简称"]
+        df["industry"] = df["所处行业"]
+        df["eps"] = pd.to_numeric(df["每股收益"], errors="coerce")
+        df["ocf_ps"] = pd.to_numeric(df["每股经营现金流量"], errors="coerce")
+        bps = pd.to_numeric(df["每股净资产"], errors="coerce")
+        df["pb"] = df["price"] / bps.where(bps > 0)
+        df["cash_quality"] = df["ocf_ps"] / df["eps"].where(df["eps"] > 0)
+        codes = set(df["代码"])
+        eps_ttm, ocf_ttm = _ttm_map(codes, rq)
+        df["eps_ttm"] = [eps_ttm.get(c) for c in df["代码"]]
+        df["cash_quality_ttm"] = [
+            (ocf_ttm[c] / eps_ttm[c]) if (eps_ttm.get(c) and eps_ttm[c] > 0 and ocf_ttm.get(c) is not None) else float("nan")
+            for c in df["代码"]
+        ]
+        df["pe_ttm"] = df["price"] / df["eps_ttm"].where(df["eps_ttm"] > 0)
+        df["pe"] = df["pe_ttm"]
+        df = apply_filters(df, rule.filters, rule.factors)
+    else:
+        s = spot.copy()
+        y = yjbb.copy()
+        s["代码"] = s["代码"].astype(str)
+        y["股票代码"] = y["股票代码"].astype(str)
+        df = s.merge(y, left_on="代码", right_on="股票代码", how="inner")
+        df = df[df["代码"].isin(set(uni["code"]))]
+        df = df.rename(columns={
+            "股票简称": "name", "最新价": "price", "成交额": "amount",
+            "总市值": "market_cap", "市盈率-动态": "pe", "市净率": "pb",
+            "每股收益": "eps", "每股经营现金流量": "ocf_ps", "所处行业": "industry",
+        })
+        df["cash_quality"] = df["ocf_ps"] / df["eps"].where(df["eps"] > 0)
+        df["pe_ttm"] = df["pe"]  # 实盘快照PE为TTM口径，映射到规范因子名
+        codes = set(df["代码"])
+        eps_ttm, ocf_ttm = _ttm_map(codes, rq)
+        df["cash_quality_ttm"] = [
+            (ocf_ttm[c] / eps_ttm[c]) if (eps_ttm.get(c) and eps_ttm[c] > 0 and ocf_ttm.get(c) is not None) else float("nan")
+            for c in df["代码"]
+        ]
+        df["eps_ttm"] = [eps_ttm.get(c) for c in df["代码"]]
+
+        # PE 口径守卫：东财快照 PE 为动态（年化）口径，与研究/腾讯 TTM 口径不一致。
+        # 东财来源时用 价格/EPS_TTM 重算，保证 pe_ttm 因子口径恒定（腾讯来源已是 TTM，不动）。
+        if "东财" in str(spot_meta.get("source", "")):
+            e = pd.Series([eps_ttm.get(c) for c in df["代码"]], index=df.index)
+            pe_calc = df["price"] / e.where(e > 0)
+            df["pe"] = pe_calc.where(pe_calc.notna(), df["pe"])
+            df["pe_ttm"] = df["pe"]
+
+        # 与回测共用的筛选口径（core.filters）：pe_range/pb_max/流动性/市值/护栏/因子完整性
+        df = apply_filters(df, rule.filters, rule.factors)
+
+        # 价量因子（小盘规则需要）：从仓库日线计算最新时点值
+        if pv_needed:
+            pv = _price_volume(set(df["代码"]), pv_needed)
+            df = df.merge(pv, left_on="代码", right_index=True, how="left")
 
     if base_rule_id:  # 兼容旧实现：先按基础规则的因子完整性过滤
         base = load_rule(base_rule_id)
@@ -156,8 +222,10 @@ def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None, top_n=
         p.parent.mkdir(parents=True, exist_ok=True)
         out.to_csv(p, index=False, encoding="utf-8-sig")
         print(f"[screen:{pool_id}/{rule_id}] 可打分 {len(scored)} -> Top{n}，CSV: {p}", flush=True)
-    return {"targets": targets, "top": top, "universe": df, "rule": rule,
-            "meta": {"report_q": rq, "spot": spot_meta}}
+    meta = {"report_q": rq, "spot": spot_meta}
+    if asof_ts:
+        meta["asof"] = str(asof_ts)
+    return {"targets": targets, "top": top, "universe": df, "rule": rule, "meta": meta}
 
 
 if __name__ == "__main__":
@@ -166,5 +234,6 @@ if __name__ == "__main__":
     ap.add_argument("--pool", required=True)
     ap.add_argument("--rule", required=True)
     ap.add_argument("--base-rule", default=None)
+    ap.add_argument("--asof", default=None, help="信号数据截止日 YYYY-MM-DD（缺省=最新快照）")
     a = ap.parse_args()
-    screen(a.pool, a.rule, a.base_rule)
+    screen(a.pool, a.rule, a.base_rule, asof_date=a.asof)

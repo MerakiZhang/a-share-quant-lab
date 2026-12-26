@@ -1,26 +1,26 @@
 {
   "portfolio": "lm_v3_paper",
-  "checked_at": "2026-12-26T12:58:11",
+  "checked_at": "2026-12-26T13:36:51",
   "factor_ic": {
     "cash_quality_ttm": {
-      "ic_mean": -0.0065,
-      "aligned_mean": -0.0065,
-      "aligned_ir": -0.195,
-      "n_months": 8,
-      "status": "negative"
+      "ic_mean": 0.0085,
+      "aligned_mean": 0.0085,
+      "aligned_ir": 0.187,
+      "n_months": 12,
+      "status": "warn_decay"
     },
     "pb": {
-      "ic_mean": -0.0428,
-      "aligned_mean": 0.0428,
-      "aligned_ir": 0.359,
-      "n_months": 8,
+      "ic_mean": -0.0458,
+      "aligned_mean": 0.0458,
+      "aligned_ir": 0.468,
+      "n_months": 12,
       "status": "ok"
     },
     "pe_ttm": {
-      "ic_mean": -0.0549,
-      "aligned_mean": 0.0549,
-      "aligned_ir": 0.454,
-      "n_months": 8,
+      "ic_mean": -0.0495,
+      "aligned_mean": 0.0495,
+      "aligned_ir": 0.431,
+      "n_months": 12,
       "status": "ok"
     }
   },
@@ -28,9 +28,9 @@
     "status": "insufficient_history",
     "consecutive_underperform": 0
   },
-  "warnings": [],
-  "core_negative": [
+  "warnings": [
     "cash_quality_ttm"
   ],
-  "action": "核心因子对齐IC转负（cash_quality_ttm）：停用该因子并全面复盘（不自动改权重，人工决策）"
+  "core_negative": [],
+  "action": "降权/剔除衰减因子并复核"
 }

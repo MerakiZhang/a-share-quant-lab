@@ -54,17 +54,12 @@ def main():
     cache = {}
     for pdef in pdefs:
         print(f"\n==== {pdef.id} ({pdef.pool} × {pdef.rule}) ====")
-        key = (pdef.pool, pdef.rule, pdef.base_rule, pdef.top_n)
-        if key not in cache:
-            cache[key] = screen(pdef.pool, pdef.rule, pdef.base_rule or None,
-                                top_n=pdef.top_n or None)
-        out = cache[key]
         state = P.load_state(pdef.id) or P.init_state(pdef)
         months = set(range(1, 13)) if pdef.rebalance == "monthly" else None
         ok, msg = P.rebalance_status(state, today, months=months)
         print(f"[窗口] {today} {msg}")
+        cb = M.circuit_breaker(pdef.id, pdef.pool)  # 只算一次：熔断闸门与监测共用
         if ok:
-            cb = M.circuit_breaker(pdef.id, pdef.pool)
             if cb.get("status") == "TRIGGERED_review":
                 print(f"[熔断] 连续 {cb['consecutive_underperform']} 季跑输池等权 → 暂停本次调仓，"
                       f"强制复盘（规则见 MONITORING.md）", flush=True)
@@ -73,12 +68,21 @@ def main():
                 now = datetime.now()
                 if now.weekday() < 5 and now.hour < 15:
                     print("[提示] 调仓日建议 15:00 收盘后运行——当前快照可能为盘中价，与收盘口径有偏差", flush=True)
+        # 调仓窗口：信号用 T-1 收盘（与回测"月末T出信号、次日执行"一致，同日收盘不作因子输入）；
+        # 非窗口预览：用最近交易日收盘数据
+        sig_day = P.prev_trading_day(today) if ok else today
+        key = (pdef.pool, pdef.rule, pdef.base_rule, pdef.top_n, sig_day)
+        if key not in cache:
+            print(f"[信号] 基于 {sig_day} 收盘数据计算", flush=True)
+            cache[key] = screen(pdef.pool, pdef.rule, pdef.base_rule or None,
+                                top_n=pdef.top_n or None, asof_date=sig_day)
+        out = cache[key]
         if ok:
             cost = load_costs(load_rule(pdef.rule).costs)
             P.do_rebalance(pdef.id, state, out["targets"], price_map, cost, today)
         nav = P.mark_to_market(pdef.id, state, price_map, today)
         print(f"[净值] {nav:,.0f}")
-        M.run(pdef)
+        M.run(pdef, cb=cb)
 
 
 if __name__ == "__main__":

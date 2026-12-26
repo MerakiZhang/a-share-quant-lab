@@ -1,4 +1,5 @@
 """数据增量更新逻辑测试：新鲜度判定 / 续尾 / 复权漂移全量重拉 / 停牌无新数据。"""
+import json
 import sys
 import tempfile
 import unittest
@@ -77,6 +78,37 @@ class TestUpdateHist(unittest.TestCase):
             st = D.update_hist("t", "hfq", "2026-12-22")
         self.assertEqual(st, "refetched")
         self.assertEqual(m.call_count, 2)
+
+
+class TestSpotFallback(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        (self.dir / "spot").mkdir()
+        pd.DataFrame({"代码": ["600000"], "名称": ["测试"], "最新价": [10.0], "成交额": [1e8],
+                      "总市值": [1e10], "换手率": [1.0], "市盈率-动态": [10.0], "市净率": [1.0]}
+                     ).to_parquet(self.dir / "spot" / "spot.parquet", index=False)
+        (self.dir / "spot" / "spot.meta.json").write_text(
+            json.dumps({"ts": 0, "fetched_at": "2026-12-25T15:00:00", "source": "test", "rows": 1}),
+            encoding="utf-8")
+        self._p = unittest.mock.patch.object(D, "DATA", self.dir)
+        self._p.start()
+
+    def tearDown(self):
+        self._p.stop()
+        self._tmp.cleanup()
+
+    def test_force_failure_falls_back_to_cache(self):
+        with unittest.mock.patch.object(D.ak, "stock_zh_a_spot_em", side_effect=ConnectionError("down")):
+            df, meta = D.get_spot(force=True)
+        self.assertEqual(len(df), 1)
+        self.assertEqual(meta["fetched_at"], "2026-12-25T15:00:00")
+
+    def test_force_failure_without_cache_raises(self):
+        (self.dir / "spot" / "spot.parquet").unlink()
+        with unittest.mock.patch.object(D.ak, "stock_zh_a_spot_em", side_effect=ConnectionError("down")):
+            with self.assertRaises(ConnectionError):
+                D.get_spot(force=True)
 
 
 if __name__ == "__main__":

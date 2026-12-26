@@ -9,7 +9,7 @@ from core import data as D
 from core.factors import neutral_rank
 from core.schema import ROOT, load_rule
 
-IC_WINDOW_MONTHS = 24
+IC_WINDOW_MONTHS = 36  # 2026-12-26：24→36（不重叠季末采样下 24 个月仅 8 个点，阈值判定过噪）
 IC_WARN, IR_WARN = 0.02, 0.3
 UNDERPERFORM_LIMIT = 2
 
@@ -109,11 +109,12 @@ def circuit_breaker(pid, pool_id):
             "quarterly_excess": {str(k.date()): round(float(v), 4) for k, v in diff.items()}}
 
 
-def run(pdef):
+def run(pdef, cb=None):
     rule = load_rule(pdef.rule)
     factors = {f: (f in rule.lower_better) for f in rule.factors}
     ic = rolling_ic(pdef.pool, factors)
-    cb = circuit_breaker(pdef.id, pdef.pool)
+    if cb is None:
+        cb = circuit_breaker(pdef.id, pdef.pool)
     warns = [f for f, v in ic.items() if v.get("status") == "warn_decay"]
     negs = [f for f, v in ic.items() if v.get("status") == "negative"]
     if cb["status"] == "TRIGGERED_review":

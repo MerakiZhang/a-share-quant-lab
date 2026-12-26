@@ -83,18 +83,27 @@ def _fetch_spot_tx():
 
 def get_spot(max_age_hours=12, force=False):
     p, m = DATA / "spot" / "spot.parquet", DATA / "spot" / "spot.meta.json"
-    if p.exists() and m.exists() and not force:
+    cache_ok = p.exists() and m.exists()
+    if cache_ok and not force:
         meta = json.loads(m.read_text(encoding="utf-8"))
         if time.time() - meta["ts"] < max_age_hours * 3600:
             return pd.read_parquet(p), meta
     try:
-        df = ak.stock_zh_a_spot_em()
-        source = "akshare stock_zh_a_spot_em（东财，PE动态口径）"
-    except Push2RateLimitError:
-        print("[数据] 东财限流，降级腾讯快照（PE TTM口径）", flush=True)
-        df = _fetch_spot_tx()
-        source = "akshare stock_zh_a_spot_tx（腾讯，PE TTM口径）"
-    _require_cols(df, ["代码", "名称", "最新价", "成交额", "总市值", "市盈率-动态", "市净率"], "行情快照")
+        try:
+            df = ak.stock_zh_a_spot_em()
+            source = "akshare stock_zh_a_spot_em（东财，PE动态口径）"
+        except Push2RateLimitError:
+            print("[数据] 东财限流，降级腾讯快照（PE TTM口径）", flush=True)
+            df = _fetch_spot_tx()
+            source = "akshare stock_zh_a_spot_tx（腾讯，PE TTM口径）"
+        _require_cols(df, ["代码", "名称", "最新价", "成交额", "总市值", "市盈率-动态", "市净率"], "行情快照")
+    except Exception as e:
+        if cache_ok:  # 强制刷新失败（网络抖动等）→ 回退现有缓存，不中断 run_daily
+            meta = json.loads(m.read_text(encoding="utf-8"))
+            print(f"[数据] 快照刷新失败（{type(e).__name__}: {str(e)[:60]}）→ 回退缓存"
+                  f"（{meta.get('fetched_at')}）", flush=True)
+            return pd.read_parquet(p), meta
+        raise
     p.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(p, index=False)
     meta = {"ts": time.time(), "fetched_at": datetime.now().isoformat(timespec="seconds"),

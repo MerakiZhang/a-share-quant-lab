@@ -238,5 +238,29 @@ class TestTaxFormula(unittest.TestCase):
         self.assertGreater(f, 0.9)
 
 
+class TestSharedFilters(unittest.TestCase):
+    def test_apply_filters_all_conditions(self):
+        from core.filters import apply_filters
+        df = pd.DataFrame({
+            "name": ["A", "ST甲", "B", "C", "D", "E"],
+            "price": [10.0, 5.0, 2.5, 10.0, 10.0, 10.0],
+            "amount": [1e8, 1e8, 1e8, 2e7, 1e8, 1e8],
+            "market_cap": [5e9] * 6,
+            "pe_ttm": [10.0, 10.0, 10.0, 10.0, 70.0, 10.0],
+            "pb": [1.0, 1.0, 1.0, 1.0, 1.0, 12.0],
+            "eps_ttm": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+        })
+        f = {"exclude_st": True, "min_amount": 5e7, "min_market_cap": 3e9,
+             "pe_range": [0, 60], "pb_max": 10, "min_price": 3.0, "min_eps_ttm": 0.05}
+        out = apply_filters(df, f, ["pb", "pe_ttm"])
+        self.assertEqual(list(out["name"]), ["A"])
+
+
+class TestTradingDay(unittest.TestCase):
+    def test_prev_trading_day(self):
+        cal = pd.DatetimeIndex(pd.to_datetime(["2026-12-31", "2027-01-04", "2027-01-05"]))
+        self.assertEqual(P.prev_trading_day(date(2027, 1, 4), cal=cal), date(2026, 12, 31))
+
+
 if __name__ == "__main__":
     unittest.main()

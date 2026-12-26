@@ -5,12 +5,24 @@
 """
 import argparse
 import json
+import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 import backtest_strategy as bs
 from validate_v3 import composite, neutral_rank, FIN_PATTERN
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from core import data as D  # noqa: E402
+from core import pipeline as PL  # noqa: E402
+from core.filters import apply_panel_filters  # noqa: E402
+from core.schema import load_rule  # noqa: E402
+
+RULE_V3 = load_rule("lm_value_v3")  # 筛选口径与生产一致（pe<=60/pb<=10/流动性/市值/require_cols）
 
 DATA = bs.DATA
 OUT = bs.OUT
@@ -43,6 +55,7 @@ def build_schedule_v3(panel, weights, calendar, raw_close, fin_mode="renorm",
         if len(after) == 0:
             continue
         exec_date = after[0]
+        cs = apply_panel_filters(cs, RULE_V3)  # 2026-12-26 修正：研究回测此前未应用生产筛选条件
         d = cs.dropna(subset=list(weights))
         if fin_mode == "exclude":
             d = d[~d["industry"].fillna("").str.contains(FIN_PATTERN)]
@@ -94,11 +107,13 @@ def main():
     ap.add_argument("--wf", action="store_true")
     args = ap.parse_args()
 
-    panel = pd.read_parquet(DATA / "panel.parquet")
-    bars = load_tax_bars()
-    raw_close = bs.load_raw_close()
-    calendar = bs.trading_calendar(bars)
-    print(f"[v3数据] 税务行情 {len(bars)} 只", flush=True)
+    # 统一用仓库数据（data/market 与 data/panels），2026-12-26起不再读 research/data 旧副本
+    panel = pd.read_parquet(D.panel_path("lm300500"))
+    codes = sorted(panel["code"].unique())
+    bars = D.load_bars(codes, "hfq_tax")
+    raw_close = PL.load_raw_close(codes)
+    calendar = D.trading_calendar(bars)
+    print(f"[v3数据] 税务行情 {len(bars)} 只（仓库 data/market）", flush=True)
 
     results = {}
     tag = args.fin

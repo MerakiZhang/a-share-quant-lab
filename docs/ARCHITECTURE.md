@@ -9,10 +9,10 @@
 
 ## 目录
 ```
-core/        引擎层（池/规则无关）：schema / data仓库 / factors / pipeline / portfolio / monitor
+core/        引擎层（池/规则无关）：schema / data仓库 / factors / filters(筛选口径共用) / pipeline / portfolio / monitor
 config/      声明式配置（扩展只改这里）：pools / rules / costs / portfolios.yaml
 pipelines/   薄CLI：universe / screen / fetch / update_data / build_tax_bars / migrate_data / regression_lm / run_daily / reweight
-data/        统一仓库（gitignore）：market/{code}/{raw,hfq,hfq_tax} · fundamentals · index · universe/{pool}/{date} · panels/{pool} · spot
+data/        统一仓库（gitignore）：market/{code}/{raw,hfq,hfq_tax} · fundamentals · index · calendar(交易日历) · universe/{pool}/{date} · panels/{pool} · spot
 research/    研究产物：{rule或pool}/PREREG.md + 验证/回测脚本与结果
 portfolios/  组合状态与净值（state.json gitignore）
 reports/     候选池CSV/报告
@@ -24,7 +24,7 @@ tests/       单元测试 + 回归
 ## 扩展工作流
 **加池子**：`config/pools/新yaml` → `python pipelines/fetch.py --pool 新池 --tax`（增量拉数）→ `pipelines/panel`（建面板）
 **加规则**：先写 `research/{rule}/PREREG.md`（假设先于检验）→ `config/rules/新yaml`（status: proposed）→ 验证/WF/回测 → 达标改 validated → `portfolios.yaml` 加组合行
-**日常运行**：`python pipelines/run_daily.py`（全部组合：筛选→窗口内调仓→净值→监测；启动自动刷新交易日历与行情快照；熔断触发时自动暂停调仓）
+**日常运行**：`python pipelines/run_daily.py`（全部组合：筛选→窗口内调仓→净值→监测；启动自动刷新交易日历与行情快照；熔断触发时自动暂停调仓；**调仓信号用 T-1 收盘数据**，非窗口预览用最新收盘）
 
 **年度权重重选（协议化）**：`python pipelines/reweight.py --rule <rule_id>` → 出建议稿 `reports/reweight_*.json`，不自动改配置（采纳须人工审核+回归）
 
@@ -37,13 +37,15 @@ tests/       单元测试 + 回归
 4. **预注册纪律**：PREREG 先于检验；status 生命周期防止被否决规则复活；不按样本内表现挑规格
 5. **可复现**：结果带配置哈希；universe 按日快照；git 分步提交
 6. **回归安全网**：pipelines/regression_lm.py 保证架构重构不改变已验证数字
+7. **筛选口径共用**：core/filters.py 同时供生产 screen 与研究回测，杜绝"验证口径≠生产口径"；
+8. **信号时点**：调仓日信号取 T-1 收盘（screen asof_date），非窗口预览取最新交易日收盘
 
 ## 当前轨道
-| 池 | 规则 | 状态 | 组合 |
+| 池 | 规则 | 状态 | 组合（各100万，2027-01-04首调） |
 |---|---|---|---|
-| lm300500 | lm_value_v2 | paper | lm_v2_paper（100万，2027-01首调） |
-| lm300500 | lm_value_v3 | paper | lm_v3_paper（并行对决） |
-| sc_liq（3073只） | 6假设预注册 | 数据拉取中 | 待验证后定 |
+| lm300500 | lm_value_v3 | paper | lm_v3_paper（2只·月度） |
+| sc_liq（~3037只） | sc_lowturn_v1（双护栏） | paper | sc_v1_paper（3只·季度） |
+| lm300500 | lm_value_v2 | retired | 已归档（与v3头部重合） |
 
 ## 运行环境
 venv：`~/.local/share/venvs/quant/bin/python`（Python 3.14，依赖见 requirements.txt）

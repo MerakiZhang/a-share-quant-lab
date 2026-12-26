@@ -83,14 +83,14 @@ def run_sc():
             y = int(name.split("_")[1])
             weights, _ = scb.train_weights(panel, pd.Timestamp(f"{y}-01-01"))
             if weights:
-                sched = scb.build_schedule(panel, weights, cal, raw, sig_start, sig_end, top_n=3)
+                sched = scb.build_schedule(panel, weights, cal, raw, sig_start, sig_end, top_n=3, guard=True)
             else:
                 sched = scb.build_schedule(panel, scb.HYP, cal, raw, sig_start, sig_end, equal_weight=True)
         else:
             weights, _ = scb.train_weights(panel, pd.Timestamp("2023-01-01"))
             if weights is None:
                 raise RuntimeError("全区间训练窗无达标因子")
-            sched = scb.build_schedule(panel, weights, cal, raw, sig_start, sig_end, top_n=3)
+            sched = scb.build_schedule(panel, weights, cal, raw, sig_start, sig_end, top_n=3, guard=True)
         sched = {d: w for d, w in sched.items() if start <= d <= end}
         res = PL.run_backtest(bars, sched, cost, start, end, cash=1_000_000)
         p = PL.perf(res, start, end)

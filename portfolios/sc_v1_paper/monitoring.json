@@ -1,47 +1,47 @@
 {
   "portfolio": "sc_v1_paper",
-  "checked_at": "2026-12-26T12:58:32",
+  "checked_at": "2026-12-26T13:37:30",
   "factor_ic": {
     "turnover_20d": {
-      "ic_mean": -0.147,
-      "aligned_mean": 0.147,
-      "aligned_ir": 1.04,
-      "n_months": 8,
+      "ic_mean": -0.1301,
+      "aligned_mean": 0.1301,
+      "aligned_ir": 1.048,
+      "n_months": 12,
       "status": "ok"
     },
     "vol_60d": {
-      "ic_mean": -0.1528,
-      "aligned_mean": 0.1528,
-      "aligned_ir": 0.817,
-      "n_months": 8,
+      "ic_mean": -0.1317,
+      "aligned_mean": 0.1317,
+      "aligned_ir": 0.793,
+      "n_months": 12,
       "status": "ok"
     },
     "pb": {
-      "ic_mean": -0.1392,
-      "aligned_mean": 0.1392,
-      "aligned_ir": 1.108,
-      "n_months": 8,
+      "ic_mean": -0.1255,
+      "aligned_mean": 0.1255,
+      "aligned_ir": 1.21,
+      "n_months": 12,
       "status": "ok"
     },
     "cash_quality_ttm": {
-      "ic_mean": 0.0144,
-      "aligned_mean": 0.0144,
-      "aligned_ir": 0.432,
-      "n_months": 8,
-      "status": "warn_decay"
+      "ic_mean": 0.0277,
+      "aligned_mean": 0.0277,
+      "aligned_ir": 0.764,
+      "n_months": 12,
+      "status": "ok"
     },
     "reversal_20d": {
-      "ic_mean": -0.0856,
-      "aligned_mean": 0.0856,
-      "aligned_ir": 0.653,
-      "n_months": 8,
+      "ic_mean": -0.089,
+      "aligned_mean": 0.089,
+      "aligned_ir": 0.775,
+      "n_months": 12,
       "status": "ok"
     },
     "size": {
-      "ic_mean": -0.1512,
-      "aligned_mean": 0.1512,
-      "aligned_ir": 1.045,
-      "n_months": 8,
+      "ic_mean": -0.0972,
+      "aligned_mean": 0.0972,
+      "aligned_ir": 0.596,
+      "n_months": 12,
       "status": "ok"
     }
   },
@@ -49,9 +49,7 @@
     "status": "insufficient_history",
     "consecutive_underperform": 0
   },
-  "warnings": [
-    "cash_quality_ttm"
-  ],
+  "warnings": [],
   "core_negative": [],
-  "action": "降权/剔除衰减因子并复核"
+  "action": "正常跟踪"
 }
