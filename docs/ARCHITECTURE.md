@@ -48,5 +48,12 @@ tests/       单元测试 + 回归
 | lm300500 | lm_value_v3 | retired | 已停用（口径对齐后无样本外超额） |
 | lm300500 | lm_value_v2 | retired | 已归档（与v3头部重合） |
 
+## 工程变更流程（OpenSpec）
+- 系统现状的基线规格：`openspec/specs/<capability>/spec.md`（data-warehouse / universe-resolution / stock-screening /
+  paper-portfolio / monitoring / config-system / research-pipeline）；校验：`openspec validate --specs --strict`
+- 新工程需求：`openspec new change <name>` → proposal/design/tasks → 实施 → `openspec archive` 合并进主规格
+- 边界：OpenSpec 管工程行为与约束；因子有效性/预注册/裁决仍归 `research/*/PREREG.md` 与 `docs/PROGRESS.md`
+- 改筛选/回测/交易纪律口径时须同步更新对应 spec，并保证 37 项测试与回归通过
+
 ## 运行环境
 venv：`~/.local/share/venvs/quant/bin/python`（Python 3.14，依赖见 requirements.txt）

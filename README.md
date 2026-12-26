@@ -47,6 +47,7 @@ data/        统一数据仓库（不入git，脚本重建）：market按代码�
 research/    每规则：PREREG → 验证 → 回测 → 裁决
 portfolios/  模拟盘状态与净值（虚拟资金）
 docs/        ARCHITECTURE.md · PROGRESS.md · FREQUENCY_PREREG.md
+openspec/    工程规格（基线 specs/ + 变更 changes/，见「工程变更流程」）
 tests/       单元测试（PIT/中性化/成本/涨停/增量更新）
 ```
 
@@ -73,6 +74,12 @@ python pipelines/regression_lm.py
 ```
 
 行情数据不入仓库（体积与版权考虑），由 akshare 脚本重建；财务/分红/指数同样本地缓存。
+
+## 工程变更流程（OpenSpec）
+
+工程需求（加池子/加规则/改交易纪律/改数据口径等）走 OpenSpec 规格驱动流程：
+`openspec new change <name>` 写 proposal → specs → tasks → 实施 → `openspec archive`；系统现状的基线规格在 `openspec/specs/`（7 个能力，可用 `openspec list --specs` 查看、`openspec validate --specs --strict` 校验）。
+研究假设的验证与裁决仍走 `research/*/PREREG.md`（预注册纪律），不进 OpenSpec。
 
 ## 免责声明
 
