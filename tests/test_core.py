@@ -72,6 +72,22 @@ class TestPaper(unittest.TestCase):
         ok, _ = P.rebalance_status(state, today=date(2026, 12, 20))
         self.assertFalse(ok)
 
+    def test_monthly_override_window(self):
+        pdef = PortfolioDef(id="t4", pool="lm300500", rule="lm_value_v2", rebalance="monthly")
+        state = P.init_state(pdef)
+        months = set(range(1, 13))
+        # 12月首个交易日=12-01（周二，交易日）→ 窗口内
+        ok, _ = P.rebalance_status(state, today=date(2026, 12, 1), months=months)
+        self.assertTrue(ok)
+        # 错过不补
+        ok2, msg = P.rebalance_status(state, today=date(2026, 12, 26), months=months)
+        self.assertFalse(ok2)
+        self.assertIn("错过", msg)
+        # 本月已调仓
+        state["last_rebalance"] = "2026-12"
+        ok3, _ = P.rebalance_status(state, today=date(2026, 12, 1), months=months)
+        self.assertFalse(ok3)
+
 
 class TestLimitUpAndValuation(unittest.TestCase):
     """涨停判定基准日 + 停牌估值兜底（2026-12-21 全面体检修复项）。"""

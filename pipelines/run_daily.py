@@ -36,7 +36,8 @@ def main():
                                 top_n=pdef.top_n or None)
         out = cache[key]
         state = P.load_state(pdef.id) or P.init_state(pdef)
-        ok, msg = P.rebalance_status(state, date.today())
+        months = set(range(1, 13)) if pdef.rebalance == "monthly" else None
+        ok, msg = P.rebalance_status(state, date.today(), months=months)
         print(f"[窗口] {msg}")
         if ok:
             cost = load_costs(load_rule(pdef.rule).costs)

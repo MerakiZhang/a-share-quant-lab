@@ -62,9 +62,10 @@ def first_trading_day(year, month):
     return days[0].date() if len(days) else None
 
 
-def rebalance_status(state, today=None):
+def rebalance_status(state, today=None, months=None):
     today = today or date.today()
-    if today.month not in REBALANCE_MONTHS:
+    months = months or REBALANCE_MONTHS
+    if today.month not in months:
         return False, "非调仓月（窗口 1/4/7/10 月首个交易日）"
     ftd = first_trading_day(today.year, today.month)
     key = f"{today.year}-{today.month:02d}"
@@ -73,7 +74,7 @@ def rebalance_status(state, today=None):
     if ftd is not None and today == ftd:
         return True, "调仓窗口（首个交易日）"
     if ftd is not None and today > ftd:
-        return False, f"错过窗口（首个交易日 {ftd}）——不补交易，下季执行"
+        return False, f"错过窗口（首个交易日 {ftd}）——不补交易，下次窗口执行"
     return False, "等待首个交易日"
 
 
