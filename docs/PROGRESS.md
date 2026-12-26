@@ -126,3 +126,14 @@
    非窗口预览用最新收盘。验证：asof=12-25 与 spot=12-25 截面 Top2/Top3 一致
 4. 其他：熔断计算复用（每组合每次运行只算一次）；监测窗口 24→36 个月（不重叠采样 n=12，lm 现金因子由 negative→warn_decay、
    sc 全健康）；`screener/MONITORING.md`、README、ARCHITECTURE 更新
+
+## 十二、lm 规则重研（2026-12-26 下午，预注册 → rejected）
+- 目录 `research/lm_rebuild/`：PREREG.md（9 假设预注册）、build_panel.py、g1_validate.py、g2_backtest.py、结果 json
+- G1（生产口径、季末不重叠、行业中性、2019–2026）：4/9 达标——低波 vol_60d（IC -0.049/对齐IR 0.47）、
+  低换手 turnover_20d（-0.047/0.52）、低PB（-0.038/0.37）、低PE（-0.034/0.33）；
+  现金含量 TTM IC 0.0193 略低于 0.02 门槛未过；动量/反转/ROE/毛利率不过
+- G2（Top25 季度 WF，standard成本，hfq_tax，基准=池等权季度再平衡零成本）：
+  2023 -0.2pp / 2024 -9.3pp / 2025 -25.9pp / 2026 -10.7pp，**均值 -11.5pp/年 → FAIL**
+  （WF均值年化 +4.6%，同期基准约 +15%）；Top2 季度 -17.0pp、月度 -13.6pp
+- **裁决 rejected**：大中盘池在生产筛选口径下未找到可上线规则；lm_value_v3 已失效且无替代。
+  → 建议停用 lm_v3_paper，仅保留 sc_v1_paper（待用户确认后改 portfolios.yaml）
