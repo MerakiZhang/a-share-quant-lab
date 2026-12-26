@@ -1,22 +1,32 @@
 # 组合实例清单：加组合 = 加一行
 # top_n: 组合级持仓数覆盖（0/缺省=用规则top_n）。规则研究规格不变，执行层切头部。
-# 2026-12-26 用户决策：总共只持 5 只 = lm_v3 选 2 + sc_v1 选 3；lm_v2 退役归档（状态保留 portfolios/lm_v2_paper/）
+# 2026-12-26 用户决策（网格分析后）：两池各 5 只、季度调仓。
+#   - sc_v1_paper 持仓 3→5（规则不变）
+#   - lm_v3_paper 停用归档（lm_value_v3 两轮重研均无样本外超额）
+#   - 新建 lm_liq_paper：lm_liq_v1（候选规则）top5 季度
 #- id: lm_v2_paper        # 已退役：与 v3 头部高度重合，5 只方案下不再并行
 #  pool: lm300500
 #  rule: lm_value_v2
 #  capital: 1000000
 #  start: "2026-12-20"
-- id: lm_v3_paper
+#- id: lm_v3_paper        # 已停用（2026-12-26）：规则口径对齐后无超额，两轮重研无替代
+#  pool: lm300500
+#  rule: lm_value_v3
+#  capital: 1000000
+#  start: "2026-12-20"
+#  top_n: 2
+#  rebalance: monthly
+- id: lm_liq_paper
   pool: lm300500
-  rule: lm_value_v3
+  rule: lm_liq_v1
   capital: 1000000
   start: "2026-12-20"
-  top_n: 2
-  rebalance: monthly    # 2026-12-26决策：集中价值仓月度重排名更快退出价值陷阱（WF +25.1% vs 季度+14.2%）
+  top_n: 5
+  # rebalance 缺省=quarterly：网格分析 top5 季度 +13.2pp/年 vs 月度 -5.4pp（2023-2026 WF）
 - id: sc_v1_paper
   pool: sc_liq
   rule: sc_lowturn_v1
   capital: 1000000
   start: "2026-12-20"
-  top_n: 3
-  # rebalance 缺省=quarterly：低换手因子溢价来自安静持有，月度反而损耗（WF +19.7% vs 季度+25.9%）
+  top_n: 5
+  # rebalance 缺省=quarterly：网格分析 top5 季度 +50.3pp/年 vs 月度 +21.5pp（2023-2026 WF）

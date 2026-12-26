@@ -1,5 +1,5 @@
 id: lm_value_v3
-status: paper                     # 修正版（TTM+金融区分+红利税），模拟盘并行
+status: retired                   # 已停用（2026-12-26）：口径对齐后无样本外超额，两轮重研无替代；仅存档
 factors:
   cash_quality_ttm: 0.40
   pb: 0.35

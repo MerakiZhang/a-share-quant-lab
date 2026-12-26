@@ -1,0 +1,27 @@
+{
+  "portfolio": "lm_liq_paper",
+  "checked_at": "2026-12-26T15:26:38",
+  "factor_ic": {
+    "amihud_20d": {
+      "ic_mean": 0.0346,
+      "aligned_mean": 0.0346,
+      "aligned_ir": 0.419,
+      "n_months": 12,
+      "status": "ok"
+    },
+    "amount_20d": {
+      "ic_mean": -0.05,
+      "aligned_mean": 0.05,
+      "aligned_ir": 0.596,
+      "n_months": 12,
+      "status": "ok"
+    }
+  },
+  "circuit_breaker": {
+    "status": "no_paper_history",
+    "consecutive_underperform": 0
+  },
+  "warnings": [],
+  "core_negative": [],
+  "action": "正常跟踪"
+}
