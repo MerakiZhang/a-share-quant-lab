@@ -1,0 +1,759 @@
+{
+  "asof": "2026-12-31",
+  "inputs": {
+    "fundamentals_snapshot": {
+      "dividends.parquet": "4ac986dd8ac407f3",
+      "yjbb_20180331.parquet": "145a824a0b254184",
+      "yjbb_20180630.parquet": "34f6142977ce65e3",
+      "yjbb_20180930.parquet": "a4b97cf7a1e6d2d6",
+      "yjbb_20181231.parquet": "7da82d8efc3cbebf",
+      "yjbb_20190331.parquet": "b942f9ce42d40331",
+      "yjbb_20190630.parquet": "7c2a99a258f9aced",
+      "yjbb_20190930.parquet": "d6a0b05f5a0b1eca",
+      "yjbb_20191231.parquet": "ecbd6fd4325bc2f2",
+      "yjbb_20200331.parquet": "afdf54f35ffa618c",
+      "yjbb_20200630.parquet": "1473c156a593c912",
+      "yjbb_20200930.parquet": "6ce8c6d593249280",
+      "yjbb_20201231.parquet": "a5a05fb402066cd1",
+      "yjbb_20210331.parquet": "e9338c4974c5e1e4",
+      "yjbb_20210630.parquet": "90282c4c42ac34c0",
+      "yjbb_20210930.parquet": "b776c49ea15c046b",
+      "yjbb_20211231.parquet": "070789cce61237ca",
+      "yjbb_20220331.parquet": "6a44283722d0165d",
+      "yjbb_20220630.parquet": "ba8c85e75e29d2fb",
+      "yjbb_20220930.parquet": "1ae1c876cb64734f",
+      "yjbb_20221231.parquet": "0e3221987a144f66",
+      "yjbb_20230331.parquet": "69bf50a82d8e5f09",
+      "yjbb_20230630.parquet": "8c2eeaf98df95f92",
+      "yjbb_20230930.parquet": "919f74026a35e7a7",
+      "yjbb_20231231.parquet": "3febab9ebd3bbf18",
+      "yjbb_20240331.parquet": "0a5a53ffaca187d7",
+      "yjbb_20240630.parquet": "e0537de2ed8815a1",
+      "yjbb_20240930.parquet": "58a838553d6acf00",
+      "yjbb_20241231.parquet": "48578f2e95021474",
+      "yjbb_20250331.parquet": "2592a047f0ea3f4c",
+      "yjbb_20250630.parquet": "e4aa59a09dc3807c",
+      "yjbb_20250930.parquet": "e1edeb91299c87d2",
+      "yjbb_20251231.parquet": "71c4ff5b3e6e29f7",
+      "yjbb_20260331.parquet": "9b00d5f9d3e887ce",
+      "yjbb_20260630.parquet": "6a2c6afcf41e3f01",
+      "yjbb_20260930.parquet": "0fd152a06680bd31"
+    },
+    "index": {
+      "constituents_000300": "bc025818f1cccc16",
+      "constituents_000905": "8ac0cac64ff36e08"
+    },
+    "listing_dates": "3d9cf7d20be943b3",
+    "market": {
+      "files": 12318,
+      "newest_mtime": 1798759679.0,
+      "total_bytes": 705927011
+    },
+    "panels": {
+      "lm300500": "acb087a08537367a",
+      "sc_liq": "539e0a2b6c870cdc"
+    },
+    "portfolios": {
+      "lm_liq_paper": "d0beca6c55fc80d4",
+      "sc_v1_paper": "1400c197e648cf75"
+    }
+  },
+  "monitor": {
+    "lm300500": {
+      "amihud_20d": {
+        "aligned_ir": 0.419,
+        "aligned_mean": 0.0346,
+        "ic_mean": 0.0346,
+        "n_months": 12,
+        "status": "ok"
+      },
+      "amount_20d": {
+        "aligned_ir": 0.596,
+        "aligned_mean": 0.05,
+        "ic_mean": -0.05,
+        "n_months": 12,
+        "status": "ok"
+      }
+    },
+    "sc_liq": {
+      "cash_quality_ttm": {
+        "aligned_ir": 0.964,
+        "aligned_mean": 0.0324,
+        "ic_mean": 0.0324,
+        "n_months": 12,
+        "status": "ok"
+      },
+      "pb": {
+        "aligned_ir": 1.054,
+        "aligned_mean": 0.1261,
+        "ic_mean": -0.1261,
+        "n_months": 12,
+        "status": "ok"
+      },
+      "reversal_20d": {
+        "aligned_ir": 0.753,
+        "aligned_mean": 0.0825,
+        "ic_mean": -0.0825,
+        "n_months": 12,
+        "status": "ok"
+      },
+      "size": {
+        "aligned_ir": 0.522,
+        "aligned_mean": 0.0754,
+        "ic_mean": -0.0754,
+        "n_months": 12,
+        "status": "ok"
+      },
+      "turnover_20d": {
+        "aligned_ir": 0.89,
+        "aligned_mean": 0.1285,
+        "ic_mean": -0.1285,
+        "n_months": 12,
+        "status": "ok"
+      },
+      "vol_60d": {
+        "aligned_ir": 0.796,
+        "aligned_mean": 0.1376,
+        "ic_mean": -0.1376,
+        "n_months": 12,
+        "status": "ok"
+      }
+    }
+  },
+  "panel": {
+    "lm300500": {
+      "col_hashes": {
+        "amihud_20d": 11943148928725461263,
+        "amount_20d": 12104970783855644578,
+        "bps": 3360468070817752446,
+        "cash_quality": 17589868012691730366,
+        "cash_quality_ttm": 5375655390673687346,
+        "code": 11610442793915899067,
+        "date": 3333298037243286184,
+        "div_yield_ttm": 1296811077860275578,
+        "downside_vol_60d": 4677884359254729900,
+        "eps_ttm": 3673645537885051132,
+        "eps_ttm_growth": 10866828907204356278,
+        "fwd_ret_1m": 3486118581702907961,
+        "fwd_ret_3m": 13707527957847385197,
+        "fwd_ret_6m": 4325353003833183287,
+        "gross_margin": 16440544294299214919,
+        "high_52w": 6802646679790216978,
+        "industry": 2240137331383151474,
+        "ln_size": 3555184380207288383,
+        "max_ret_20d": 17908970929732414847,
+        "mom_12_1": 13695464135294426430,
+        "mom_3_1": 4655703013976575589,
+        "mom_6_1": 10560946690085943032,
+        "name": 12341564097091944638,
+        "pass_base": 16028275611323842135,
+        "pb": 12848196013530368985,
+        "pe_ttm": 3907189840341686069,
+        "price": 11206305947563102787,
+        "profit_growth": 7153926879297783793,
+        "report_q": 662413981992761260,
+        "rev_20d": 18098470224235960658,
+        "rev_5d": 13975586187853641658,
+        "rev_60d": 6416894183382272955,
+        "rev_growth": 7502382159416369841,
+        "roe": 11138650144404276382,
+        "roe_ttm": 16772930119139849425,
+        "size": 2405424948706680234,
+        "skew_60d": 9890144753806111514,
+        "turnover": 3193659837074673024,
+        "turnover_20d": 8448236963826656850,
+        "turnover_5d": 9917676645592603568,
+        "turnover_60d": 3177468205559925980,
+        "turnover_trend": 17094788138569507945,
+        "vol_120d": 719633711267463272,
+        "vol_20d": 14660472415976952430,
+        "vol_60d": 5378478418508726068
+      },
+      "columns": [
+        "date",
+        "code",
+        "name",
+        "industry",
+        "report_q",
+        "price",
+        "fwd_ret_1m",
+        "fwd_ret_3m",
+        "fwd_ret_6m",
+        "roe",
+        "rev_growth",
+        "profit_growth",
+        "gross_margin",
+        "cash_quality",
+        "cash_quality_ttm",
+        "eps_ttm",
+        "pb",
+        "pe_ttm",
+        "turnover",
+        "size",
+        "rev_5d",
+        "rev_20d",
+        "rev_60d",
+        "mom_3_1",
+        "mom_6_1",
+        "mom_12_1",
+        "vol_20d",
+        "vol_60d",
+        "vol_120d",
+        "downside_vol_60d",
+        "max_ret_20d",
+        "turnover_5d",
+        "turnover_20d",
+        "turnover_60d",
+        "amount_20d",
+        "amihud_20d",
+        "high_52w",
+        "skew_60d",
+        "turnover_trend",
+        "bps",
+        "roe_ttm",
+        "eps_ttm_growth",
+        "div_yield_ttm",
+        "ln_size",
+        "pass_base"
+      ],
+      "date_max": "2026-12-31",
+      "date_min": "2019-01-31",
+      "n_codes": 800,
+      "shape": [
+        70381,
+        45
+      ]
+    },
+    "sc_liq": {
+      "col_hashes": {
+        "amihud_20d": 1004395492498673937,
+        "amount_20d": 4730961693675313860,
+        "bps": 13623066656844092350,
+        "cash_quality": 693905054088780908,
+        "cash_quality_ttm": 11978943560783334084,
+        "code": 9817959255868373785,
+        "date": 4746574240788285046,
+        "div_yield_ttm": 5836789485631370316,
+        "downside_vol_60d": 15157754407990083929,
+        "eps_ttm": 15354576698108753490,
+        "eps_ttm_growth": 18044913801038379307,
+        "fwd_ret_1m": 2803072715897111090,
+        "fwd_ret_3m": 17831659390690376808,
+        "fwd_ret_6m": 989120683168032976,
+        "gross_margin": 12950904509528224451,
+        "high_52w": 7182832942619321617,
+        "industry": 3876203567756498094,
+        "ln_size": 2724338255324056793,
+        "max_ret_20d": 6518991672283771917,
+        "mom_12_1": 9306106425984830388,
+        "mom_3_1": 13127460813011431164,
+        "mom_6_1": 6518238267377223783,
+        "name": 2160102092422682141,
+        "pass_base": 13121167969780755998,
+        "pb": 13131289514297979809,
+        "pe_ttm": 13354179162015740132,
+        "price": 11163836059587207476,
+        "profit_growth": 4985571468664584413,
+        "report_q": 1181026826991618267,
+        "rev_20d": 13864085314176326228,
+        "rev_5d": 14924746167432963282,
+        "rev_60d": 6470936788778636133,
+        "rev_growth": 4868189874682836513,
+        "reversal_20d": 13864085314176326228,
+        "roe": 5572170687082102927,
+        "roe_ttm": 17419610987699267423,
+        "size": 17608723554653829829,
+        "skew_60d": 17181722780884692956,
+        "turnover": 16790480426456094065,
+        "turnover_20d": 15322257533545122737,
+        "turnover_5d": 8882787933006702175,
+        "turnover_60d": 11920819218624896033,
+        "turnover_trend": 9143163373389289947,
+        "vol_120d": 13663863977683939349,
+        "vol_20d": 5587408501106251719,
+        "vol_60d": 6228721626252145141
+      },
+      "columns": [
+        "date",
+        "code",
+        "name",
+        "industry",
+        "report_q",
+        "price",
+        "fwd_ret_1m",
+        "fwd_ret_3m",
+        "fwd_ret_6m",
+        "roe",
+        "rev_growth",
+        "profit_growth",
+        "gross_margin",
+        "cash_quality",
+        "cash_quality_ttm",
+        "eps_ttm",
+        "pb",
+        "pe_ttm",
+        "turnover",
+        "size",
+        "reversal_20d",
+        "vol_60d",
+        "turnover_20d",
+        "rev_5d",
+        "rev_20d",
+        "rev_60d",
+        "mom_3_1",
+        "mom_6_1",
+        "mom_12_1",
+        "vol_20d",
+        "vol_120d",
+        "downside_vol_60d",
+        "max_ret_20d",
+        "turnover_5d",
+        "turnover_60d",
+        "amount_20d",
+        "amihud_20d",
+        "high_52w",
+        "skew_60d",
+        "turnover_trend",
+        "bps",
+        "roe_ttm",
+        "eps_ttm_growth",
+        "div_yield_ttm",
+        "ln_size",
+        "pass_base"
+      ],
+      "date_max": "2026-12-31",
+      "date_min": "2019-01-31",
+      "n_codes": 3037,
+      "shape": [
+        252824,
+        46
+      ]
+    }
+  },
+  "panel_slice_start": "2023-01-01",
+  "portfolio": {
+    "lm_liq_paper": {
+      "cash": 1000000.0,
+      "dividends_marked_through": "2026-12-25",
+      "holdings": {},
+      "holdings_since": {},
+      "last_rebalance": null,
+      "nav_len": 1,
+      "trades_len": 0
+    },
+    "sc_v1_paper": {
+      "cash": 1000000.0,
+      "dividends_marked_through": "2026-12-25",
+      "holdings": {},
+      "holdings_since": {},
+      "last_rebalance": null,
+      "nav_len": 3,
+      "trades_len": 0
+    }
+  },
+  "pure": {
+    "apply_filters": {
+      "codes": [
+        "甲"
+      ],
+      "rows": 1
+    },
+    "apply_rule_score": [
+      -0.1875,
+      -0.0625,
+      0.0625,
+      0.1875,
+      -0.1875,
+      -0.0625,
+      0.0625,
+      0.1875
+    ],
+    "avail_date": {
+      "20190331": "2019-05-01",
+      "20190630": "2019-09-01",
+      "20190930": "2019-11-01",
+      "20191231": "2020-05-01",
+      "20260630": "2026-09-01"
+    },
+    "composite": {
+      "plain_only": [
+        -0.1875,
+        -0.0625,
+        0.0625,
+        0.1875,
+        -0.1875,
+        -0.0625,
+        0.0625,
+        0.1875
+      ],
+      "size_neutral": [
+        -0.1875,
+        -0.0625,
+        0.0625,
+        0.1875,
+        -0.1875,
+        -0.0625,
+        0.0625,
+        0.1875
+      ]
+    },
+    "latest_report_date": {
+      "2026-05-01": "20260331",
+      "2026-08-31": "20260331",
+      "2026-12-31": "20260930",
+      "2027-01-01": "20260930"
+    },
+    "limit_up_closed": {
+      "主板+10%@2020": true,
+      "主板+10%@2026": true,
+      "创业板+10%@2020": true,
+      "创业板+10%@2026": false,
+      "创业板+20%@2026": true,
+      "无前收@2026": false,
+      "科创板+10%@2026": false,
+      "科创板+20%@2026": true
+    },
+    "neutral_rank": {
+      "none": [
+        -0.4375,
+        -0.3125,
+        -0.1875,
+        -0.0625,
+        0.0625,
+        0.1875,
+        0.3125,
+        0.4375
+      ],
+      "plain": [
+        -0.1875,
+        -0.0625,
+        0.0625,
+        0.1875,
+        -0.1875,
+        -0.0625,
+        0.0625,
+        0.1875
+      ],
+      "shrink": [
+        0.23611111,
+        0.36111111,
+        0.48611111,
+        0.61111111,
+        0.51388889,
+        0.63888889,
+        0.76388889,
+        0.88888889
+      ]
+    }
+  },
+  "research": {
+    "lm300500": {
+      "factor_ic": {
+        "amihud_20d": {
+          "ic_mean": 0.0615728,
+          "ir": 0.61018044,
+          "n": 15.0,
+          "pos_rate": 0.8,
+          "t_stat": 2.36321868
+        },
+        "amount_20d": {
+          "ic_mean": -0.07454345,
+          "ir": -0.69758007,
+          "n": 15.0,
+          "pos_rate": 0.73333333,
+          "t_stat": -2.70171598
+        }
+      },
+      "slice_rows": 37677,
+      "train_stats_keys": [
+        "amihud_20d",
+        "amount_20d"
+      ],
+      "train_weights": {
+        "amihud_20d": 0.46540271,
+        "amount_20d": 0.53459729
+      }
+    },
+    "sc_liq": {
+      "factor_ic": {
+        "cash_quality_ttm": {
+          "ic_mean": 0.0347803,
+          "ir": 0.97070766,
+          "n": 15.0,
+          "pos_rate": 0.8,
+          "t_stat": 3.75953462
+        },
+        "pb": {
+          "ic_mean": -0.11866539,
+          "ir": -1.21380076,
+          "n": 15.0,
+          "pos_rate": 0.93333333,
+          "t_stat": -4.70103011
+        },
+        "reversal_20d": {
+          "ic_mean": -0.068241,
+          "ir": -0.57174867,
+          "n": 15.0,
+          "pos_rate": 0.73333333,
+          "t_stat": -2.21437306
+        },
+        "size": {
+          "ic_mean": -0.11387785,
+          "ir": -0.75230276,
+          "n": 15.0,
+          "pos_rate": 0.8,
+          "t_stat": -2.91365607
+        },
+        "turnover_20d": {
+          "ic_mean": -0.1167433,
+          "ir": -0.97209205,
+          "n": 15.0,
+          "pos_rate": 0.93333333,
+          "t_stat": -3.76489633
+        },
+        "vol_60d": {
+          "ic_mean": -0.13215762,
+          "ir": -0.84747913,
+          "n": 15.0,
+          "pos_rate": 0.86666667,
+          "t_stat": -3.28227257
+        }
+      },
+      "slice_rows": 142439,
+      "train_stats_keys": [
+        "cash_quality_ttm",
+        "pb",
+        "reversal_20d",
+        "size",
+        "turnover_20d",
+        "vol_60d"
+      ],
+      "train_weights": {
+        "cash_quality_ttm": 0.15487389,
+        "pb": 0.32565616,
+        "reversal_20d": 0.08847576,
+        "size": 0.10965226,
+        "turnover_20d": 0.17642386,
+        "vol_60d": 0.14491807
+      }
+    }
+  },
+  "screen": {
+    "lm300500/lm_liq_v1/asof": {
+      "meta_asof": "2026-12-31",
+      "meta_report_q": "20260930",
+      "targets": {
+        "001257": 0.2,
+        "300627": 0.2,
+        "600131": 0.2,
+        "603049": 0.2,
+        "688475": 0.2
+      },
+      "top_codes": [
+        "001257",
+        "300627",
+        "600131",
+        "603049",
+        "688475"
+      ],
+      "top_fields": {
+        "pb": [
+          3.67416452,
+          4.07859852,
+          2.75640337,
+          1.39093059,
+          4.77243924
+        ],
+        "pe": [
+          28.94329534,
+          32.86458333,
+          31.06122449,
+          10.1489899,
+          33.42430567
+        ],
+        "price": [
+          20.57,
+          31.55,
+          15.22,
+          40.19,
+          20.82
+        ],
+        "score": [
+          0.643473,
+          0.55813228,
+          0.48668885,
+          0.48380151,
+          0.48003328
+        ]
+      },
+      "top_n": 5,
+      "universe_codes_hash": 9825170409476149172,
+      "universe_shape": [
+        601,
+        32
+      ]
+    },
+    "lm300500/lm_liq_v1/snapshot": {
+      "meta_asof": null,
+      "meta_report_q": "20260930",
+      "targets": {
+        "001257": 0.2,
+        "300627": 0.2,
+        "600131": 0.2,
+        "601966": 0.2,
+        "688475": 0.2
+      },
+      "top_codes": [
+        "001257",
+        "300627",
+        "600131",
+        "601966",
+        "688475"
+      ],
+      "top_fields": {
+        "pb": [
+          3.56,
+          4.05,
+          2.4,
+          3.86,
+          0.67
+        ],
+        "pe": [
+          27.45,
+          32.44,
+          27.03,
+          28.34,
+          55.71
+        ],
+        "price": [
+          19.4,
+          31.32,
+          13.14,
+          16.86,
+          10.11
+        ],
+        "score": [
+          0.63106061,
+          0.55765993,
+          0.53499278,
+          0.48116582,
+          0.46268238
+        ]
+      },
+      "top_n": 5,
+      "universe_codes_hash": 17062162951096805106,
+      "universe_shape": [
+        594,
+        30
+      ]
+    },
+    "sc_liq/sc_lowturn_v1/asof": {
+      "meta_asof": "2026-12-31",
+      "meta_report_q": "20260930",
+      "targets": {
+        "002108": 0.2,
+        "002296": 0.2,
+        "300349": 0.2,
+        "300481": 0.2,
+        "300861": 0.2
+      },
+      "top_codes": [
+        "002108",
+        "002296",
+        "300349",
+        "300481",
+        "300861"
+      ],
+      "top_fields": {
+        "pb": [
+          1.3517071,
+          0.82027457,
+          1.20381694,
+          1.08302195,
+          1.3334944
+        ],
+        "pe": [
+          19.04555315,
+          23.83783784,
+          20.67988669,
+          26.91397001,
+          26.19047619
+        ],
+        "price": [
+          8.78,
+          8.82,
+          11.68,
+          3.41,
+          11.0
+        ],
+        "score": [
+          0.35704481,
+          0.35457675,
+          0.35205739,
+          0.34310059,
+          0.34024317
+        ]
+      },
+      "top_n": 5,
+      "universe_codes_hash": 10493779067496097302,
+      "universe_shape": [
+        1664,
+        34
+      ]
+    },
+    "sc_liq/sc_lowturn_v1/snapshot": {
+      "meta_asof": null,
+      "meta_report_q": "20260930",
+      "targets": {
+        "002296": 0.2,
+        "300228": 0.2,
+        "300447": 0.2,
+        "301151": 0.2,
+        "688259": 0.2
+      },
+      "top_codes": [
+        "002296",
+        "300228",
+        "300447",
+        "301151",
+        "688259"
+      ],
+      "top_fields": {
+        "pb": [
+          1.29,
+          1.24,
+          1.32,
+          1.92,
+          1.81
+        ],
+        "pe": [
+          22.94,
+          48.64,
+          18.64,
+          196.84,
+          111.26
+        ],
+        "price": [
+          5.37,
+          14.85,
+          8.6,
+          26.96,
+          11.71
+        ],
+        "score": [
+          0.41621245,
+          0.35327672,
+          0.35312578,
+          0.34846869,
+          0.34427671
+        ]
+      },
+      "top_n": 5,
+      "universe_codes_hash": 16313161410930954076,
+      "universe_shape": [
+        1906,
+        32
+      ]
+    }
+  }
+}
