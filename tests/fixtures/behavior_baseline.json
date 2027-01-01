@@ -186,8 +186,8 @@
       "sc_liq": "539e0a2b6c870cdc"
     },
     "portfolios": {
-      "lm_liq_paper": "d0beca6c55fc80d4",
-      "sc_v1_paper": "1400c197e648cf75"
+      "lm_liq_paper": "47879d014711c722",
+      "sc_v1_paper": "b714562066f84f20"
     }
   },
   "monitor": {
@@ -466,20 +466,20 @@
   "portfolio": {
     "lm_liq_paper": {
       "cash": 1000000.0,
-      "dividends_marked_through": "2026-12-25",
+      "dividends_marked_through": "2026-12-31",
       "holdings": {},
       "holdings_since": {},
       "last_rebalance": null,
-      "nav_len": 1,
+      "nav_len": 2,
       "trades_len": 0
     },
     "sc_v1_paper": {
       "cash": 1000000.0,
-      "dividends_marked_through": "2026-12-25",
+      "dividends_marked_through": "2026-12-31",
       "holdings": {},
       "holdings_since": {},
       "last_rebalance": null,
-      "nav_len": 3,
+      "nav_len": 4,
       "trades_len": 0
     }
   },
