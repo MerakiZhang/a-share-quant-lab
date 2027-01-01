@@ -24,7 +24,7 @@ from core import data as D  # noqa: E402
 from core.pipeline import latest_report_date  # noqa: E402
 from core.schema import load_portfolios  # noqa: E402
 from pipelines.build_tax_bars import build_tax_bars  # noqa: E402
-from pipelines.universe import resolve  # noqa: E402
+from core.universe import resolve  # noqa: E402
 
 INDICES = ["000300", "H00300", "932000"]
 

@@ -12,7 +12,7 @@ from core.factors import apply_rule_score
 from core.filters import apply_filters
 from core.pipeline import latest_report_date, quarter_ends, _num
 from core.schema import load_rule
-from pipelines.universe import resolve
+from core.universe import resolve
 
 
 def _ttm_map(codes, rq):

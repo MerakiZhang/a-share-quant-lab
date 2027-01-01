@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from core import data as D  # noqa: E402
-from pipelines.universe import resolve  # noqa: E402
+from core.universe import resolve  # noqa: E402
 from pipelines.build_tax_bars import build_tax_bars  # noqa: E402
 
 

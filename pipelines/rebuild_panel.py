@@ -19,12 +19,13 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from core import data as D  # noqa: E402
+from core.factor_library import add_price_volume_factors, compute_extended_factors  # noqa: E402
 from core.pipeline import build_panel  # noqa: E402
-from pipelines.universe import resolve  # noqa: E402
-from research.factor_hunt import build_factors as BF  # noqa: E402
-from research.sc_liq.pilot_validate import add_price_volume_factors  # noqa: E402
+from core.universe import resolve  # noqa: E402
 
 POOLS = {"lm300500": "lm_value_v3", "sc_liq": "sc_lowturn_v1"}
+# 研究产物输出位置由调用方（管道）决定，core 不感知 research/ 目录
+FACTOR_OUT = ROOT / "research" / "factor_hunt"
 
 
 def rebuild(pool, rule_id):
@@ -39,7 +40,8 @@ def rebuild(pool, rule_id):
     p.parent.mkdir(parents=True, exist_ok=True)
     panel.to_parquet(p, index=False)
 
-    fac = BF.build(pool, rule_id)  # 读盘上面板 → 写 factor_hunt parquet → 返回含扩展列的面板
+    fac = compute_extended_factors(pool, rule_id,
+                                   out_path=FACTOR_OUT / f"{pool}_factors.parquet")
     extra = [c for c in fac.columns if c not in panel.columns]
     if extra:
         panel = panel.merge(fac[["date", "code"] + extra], on=["date", "code"], how="left")

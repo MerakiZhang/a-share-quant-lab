@@ -9,6 +9,7 @@ from core import data as D
 from core.factors import neutral_rank
 from core.filters import apply_filters
 from core.schema import ROOT, load_rule
+from core.universe import resolve
 
 IC_WINDOW_MONTHS = 36  # 2026-12-26：24→36（不重叠季末采样下 24 个月仅 8 个点，阈值判定过噪）
 IC_WARN, IR_WARN = 0.02, 0.3
@@ -72,7 +73,6 @@ def rolling_ic(pool_id, factors, rule=None):
 
 def ew_nav(pool_id, start):
     """股票池等权基准：季度再平衡、含分红(hfq)、无成本——与回测"池等权"口径一致。"""
-    from pipelines.universe import resolve
     codes = resolve(pool_id, save=False)["code"].tolist()
     closes = {}
     for c in codes:
