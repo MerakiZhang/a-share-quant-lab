@@ -12,7 +12,7 @@ from core.config import paths
 from core.domain.filters import apply_filters
 from core.domain.pit import latest_report_date
 from core.factors import apply_rule_score
-from core.schema import ROOT, load_rule
+from core.schema import load_rule
 from core.screening.asof import build_asof_cross_section
 from core.screening.snapshot import build_snapshot_cross_section
 from core.universe import resolve

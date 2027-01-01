@@ -18,7 +18,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCAN_DIRS = ("core", "pipelines", "tests")
+# research 也纳入：重构改过其中 6 个模块的导入，曾有漏导入风险
+SCAN_DIRS = ("core", "pipelines", "tests", "research")
 _BUILTINS = set(dir(builtins)) | {"__name__", "__file__", "__doc__", "__package__", "__spec__"}
 
 

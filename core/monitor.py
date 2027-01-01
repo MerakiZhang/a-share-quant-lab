@@ -9,7 +9,7 @@ from core import data as D
 from core.config import paths
 from core.domain.filters import apply_filters, normalize_panel_columns
 from core.factors import neutral_rank
-from core.schema import ROOT, load_rule
+from core.schema import load_rule
 from core.universe import resolve
 
 IC_WINDOW_MONTHS = 36  # 2026-12-26：24→36（不重叠季末采样下 24 个月仅 8 个点，阈值判定过噪）
