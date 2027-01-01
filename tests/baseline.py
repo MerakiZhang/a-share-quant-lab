@@ -26,7 +26,7 @@ FIX = ROOT / "tests" / "fixtures"
 BASELINE = FIX / "behavior_baseline.json"
 # 财报快照：get_yjbb 有 7 天新鲜度，过期会联网重拉并改写生产仓库（regression_lm 已实测触发）。
 # 快照放本地 gitignore 缓存而非 fixtures（35 个文件 29MB，不宜入库）；基线 JSON 记录其哈希。
-SNAP = ROOT / "data" / "baseline_snapshot"
+SNAP = ROOT / "data" / "baseline_snapshot"   # 与 paths.default().data 一致
 ASOF = "2026-12-31"
 # (pool, rule, 组合级 top_n 覆盖) —— 与 config/portfolios.yaml 生效组合一致
 PORTFOLIOS = [("lm300500", "lm_liq_v1", 5), ("sc_liq", "sc_lowturn_v1", 5)]
@@ -72,6 +72,11 @@ def _install_deterministic_io(heal=False):
     D.fundamental_path = _fp
 
 
+def _paths():
+    from core.config import paths as _p
+    return _p.current()
+
+
 def fp_inputs():
     """输入指纹：用于区分「重构改坏行为」与「输入数据变了」。
 
@@ -99,11 +104,11 @@ def fp_inputs():
         p = D.index_path(name)
         if p.exists():
             out.setdefault("index", {})[name] = _sha(p)
-    ld = D.DATA / "universe" / "listing_dates.parquet"
+    ld = _paths().data / "universe" / "listing_dates.parquet"
     if ld.exists():
         out["listing_dates"] = _sha(ld)
     # 行情仓库：内容哈希过重，用规模摘要（更新会改 mtime/字节数，足以检出漂移）
-    mkt = D.DATA / "market"
+    mkt = _paths().data / "market"
     n, total, newest = 0, 0, 0.0
     for p in mkt.glob("*/*.parquet"):
         st = p.stat()

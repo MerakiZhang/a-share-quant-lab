@@ -7,13 +7,14 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from core.config import paths  # noqa: E402
 from core import data as D  # noqa: E402
 
 
 def build_tax_bars(codes=None, force=False):
     div = pd.read_parquet(D.fundamental_path("dividends"))
     if codes is None:
-        codes = [p.name for p in (D.DATA / "market").iterdir() if p.is_dir()]
+        codes = [p.name for p in (paths.current().data / "market").iterdir() if p.is_dir()]
     n = 0
     for code in codes:
         out = D.market_path(code, "hfq_tax")

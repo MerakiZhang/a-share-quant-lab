@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT))
 import akshare as ak  # noqa: E402
 
 from core import data as D  # noqa: E402
+from core.config import paths  # noqa: E402
 
 
 def _hfq(dates, closes):
@@ -93,11 +94,11 @@ class TestSpotFallback(unittest.TestCase):
         (self.dir / "spot" / "spot.meta.json").write_text(
             json.dumps({"ts": 0, "fetched_at": "2026-12-25T15:00:00", "source": "test", "rows": 1}),
             encoding="utf-8")
-        self._p = unittest.mock.patch("core.data.store.DATA", self.dir)
-        self._p.start()
+        self._cm = paths.override(data=self.dir)
+        self._cm.__enter__()
 
     def tearDown(self):
-        self._p.stop()
+        self._cm.__exit__(None, None, None)
         self._tmp.cleanup()
 
     def test_force_failure_falls_back_to_cache(self):

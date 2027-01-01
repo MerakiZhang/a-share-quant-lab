@@ -8,6 +8,7 @@ from datetime import datetime
 import pandas as pd
 
 from core import data as D
+from core.config import paths
 from core.domain.filters import apply_filters
 from core.domain.pit import latest_report_date
 from core.factors import apply_rule_score
@@ -58,7 +59,8 @@ def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None, top_n=
         out.columns = ["代码", "名称", "行业", "最新价", "PE", "PB", "现金含量", "现金含量TTM", "综合得分"]
         out.insert(0, "排名", range(1, len(out) + 1))
         out = out.round({"最新价": 2, "PE": 1, "PB": 2, "现金含量": 2, "现金含量TTM": 2, "综合得分": 4})
-        p = ROOT / "reports" / f"{pool_id}_{rule_id}_candidates_{datetime.now().strftime('%Y%m%d')}.csv"
+        p = (paths.current().reports
+             / f"{pool_id}_{rule_id}_candidates_{datetime.now().strftime('%Y%m%d')}.csv")
         p.parent.mkdir(parents=True, exist_ok=True)
         out.to_csv(p, index=False, encoding="utf-8-sig")
         print(f"[screen:{pool_id}/{rule_id}] 可打分 {len(scored)} -> Top{n}，CSV: {p}", flush=True)

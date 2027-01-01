@@ -19,6 +19,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from core.config import paths  # noqa: E402
 from core import data as D  # noqa: E402
 from core.pipeline import QUARTER_MONTHS, factor_ic, train_weights  # noqa: E402
 from core.domain.filters import apply_filters, normalize_panel_columns  # noqa: E402
@@ -63,7 +64,7 @@ def main():
             print(f"  {f:18s} 数据不足 当前权重 {cur:.3f}")
     print("  建议权重:", {k: round(v, 3) for k, v in (weights or {}).items()} if weights else "无因子达标（不重选）")
 
-    out = ROOT / "reports" / f"reweight_{args.rule}_{date.today().strftime('%Y%m%d')}.json"
+    out = paths.current().reports / f"reweight_{args.rule}_{date.today().strftime('%Y%m%d')}.json"
     out.write_text(json.dumps({
         "rule": args.rule, "pool": pool, "train_end": str(train_end.date()),
         "panel_max_date": str(panel["date"].max().date()),

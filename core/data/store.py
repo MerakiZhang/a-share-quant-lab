@@ -3,12 +3,15 @@
 职责：统一路径约定 + 本地 parquet 读取 + 新鲜度只读检查。
 不发起网络请求，因此可安全用于 `--check-only` 与测试。
 
+路径解析走 `core.config.paths`（调用时读取），测试用 `paths.override(data=...)`
+隔离 IO，无需改模块常量。
+
 包内其它模块一律通过 `store.xxx(...)` 模块属性调用本模块，
-以保证测试补丁（patch store.DATA / store.market_path 等）对全包生效。
+以保证测试补丁（patch store.market_path 等）对全包生效。
 """
 import pandas as pd
 
-from core.schema import DATA
+from core.config import paths
 
 # raw 用中文列名（未复权：日期/收盘/换手率），hfq/hfq_tax 用英文列名（date/OHLCV）。
 # 该差异在 store 内集中处理，避免泄漏到每个消费点。
@@ -26,19 +29,19 @@ def _close_col(kind):
 
 # ---------- 路径 ----------
 def market_path(code, kind):
-    return DATA / "market" / code / f"{kind}.parquet"
+    return paths.current().data / "market" / code / f"{kind}.parquet"
 
 
 def fundamental_path(name):
-    return DATA / "fundamentals" / f"{name}.parquet"
+    return paths.current().data / "fundamentals" / f"{name}.parquet"
 
 
 def index_path(code):
-    return DATA / "index" / f"{code}.parquet"
+    return paths.current().data / "index" / f"{code}.parquet"
 
 
 def universe_path(pool_id, date=None):
-    d = DATA / "universe" / pool_id
+    d = paths.current().data / "universe" / pool_id
     if date:
         return d / f"{date}.parquet"
     files = sorted(d.glob("*.parquet"))
@@ -46,11 +49,11 @@ def universe_path(pool_id, date=None):
 
 
 def panel_path(pool_id):
-    return DATA / "panels" / pool_id / "panel.parquet"
+    return paths.current().data / "panels" / pool_id / "panel.parquet"
 
 
 def trade_calendar_path():
-    return DATA / "calendar" / "trade_dates.parquet"
+    return paths.current().data / "calendar" / "trade_dates.parquet"
 
 
 # ---------- 读取 ----------

@@ -12,6 +12,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
+from core.config import paths  # noqa: E402
 from core import data as D  # noqa: E402
 from core.schema import CostProfile  # noqa: E402
 
@@ -71,7 +72,7 @@ def perf_nav(nav):
 if __name__ == "__main__":
     # 验证：lm 池解析法 vs 引擎法（引擎: 税行情+0.1%滑点, 2019-07起年化16.4%）
     from core.schema import load_costs
-    lm_uni = pd.read_parquet(sorted((D.DATA / "universe" / "lm300500").glob("*.parquet"))[-1])
+    lm_uni = pd.read_parquet(sorted((paths.current().data / "universe" / "lm300500").glob("*.parquet"))[-1])
     bars = D.load_bars(lm_uni["code"].tolist(), "hfq_tax")
     cal = D.trading_calendar(bars)
     panel = pd.read_parquet(D.panel_path("lm300500"))

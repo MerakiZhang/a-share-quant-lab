@@ -1,22 +1,21 @@
 """模拟盘状态持久化：state.json / nav.csv 的读写与初始化。
 
-PORT_DIR 为模块级变量，**必须在函数调用时读取**（不得在导入期捕获），
-以便测试通过重定向 `core.paper.state.PORT_DIR` 隔离 IO。
+路径解析走 `core.config.paths`（调用时读取），测试用
+`paths.override(portfolios=tmp)` 隔离 IO，无需改模块常量。
 """
 import json
 from datetime import datetime
 
+from core.config import paths
 from core.schema import ROOT, PortfolioDef
-
-PORT_DIR = ROOT / "portfolios"
 
 
 def state_path(pid):
-    return PORT_DIR / pid / "state.json"
+    return paths.current().portfolios / pid / "state.json"
 
 
 def nav_path(pid):
-    return PORT_DIR / pid / "nav.csv"
+    return paths.current().portfolios / pid / "nav.csv"
 
 
 def load_state(pid):

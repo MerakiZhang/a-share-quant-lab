@@ -16,6 +16,7 @@ import akshare as ak
 import pandas as pd
 from akshare.utils.http import Push2RateLimitError
 
+from core.config import paths
 from core.data import store
 
 THROTTLE = 0.35
@@ -56,8 +57,8 @@ def _fetch_spot_tx():
 
 
 def get_spot(max_age_hours=12, force=False):
-    p = store.DATA / "spot" / "spot.parquet"
-    m = store.DATA / "spot" / "spot.meta.json"
+    p = paths.current().data / "spot" / "spot.parquet"
+    m = paths.current().data / "spot" / "spot.meta.json"
     cache_ok = p.exists() and m.exists()
     if cache_ok and not force:
         meta = json.loads(m.read_text(encoding="utf-8"))

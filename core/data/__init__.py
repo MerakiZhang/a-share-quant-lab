@@ -26,7 +26,6 @@ from core.data.sources import (  # noqa: F401
     get_yjbb,
 )
 from core.data.store import (  # noqa: F401
-    DATA,
     check_freshness,
     fundamental_path,
     index_path,
@@ -47,7 +46,7 @@ from core.data.updater import (  # noqa: F401
 )
 
 __all__ = [
-    "DATA", "THROTTLE",
+    "THROTTLE",
     # store
     "market_path", "fundamental_path", "index_path", "universe_path", "panel_path",
     "trade_calendar_path", "load_bars", "trading_calendar", "last_local_date",

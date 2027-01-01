@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from core.config import paths
 from core.data import sources, store
 
 
@@ -190,7 +191,7 @@ def rebuild_dividends(refresh=()):
         df.to_parquet(store.fundamental_path(f"fhps_{q}"), index=False)
         time.sleep(1.0)
     frames = [pd.read_parquet(p)
-              for p in sorted((store.DATA / "fundamentals").glob("fhps_*.parquet"))]
+              for p in sorted((paths.current().data / "fundamentals").glob("fhps_*.parquet"))]
     all_df = pd.concat(frames, ignore_index=True)
     all_df["代码"] = all_df["代码"].astype(str)
     div = all_df[["代码", "名称", "现金分红-现金分红比例", "除权除息日", "方案进度", "股权登记日"]].copy()

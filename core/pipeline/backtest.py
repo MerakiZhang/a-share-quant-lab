@@ -10,6 +10,7 @@ import akquant as aq
 import numpy as np
 import pandas as pd
 
+from core.config import paths
 from core import data as D
 from core.domain.limits import limit_up_closed
 from core.factors import apply_rule_score
@@ -20,10 +21,10 @@ from core.schema import CostProfile, RuleDef
 def load_raw_close(codes=None):
     raw = {}
     if codes is None:
-        paths = (D.DATA / "market").glob("*/raw.parquet")
+        files = (paths.current().data / "market").glob("*/raw.parquet")
     else:
-        paths = [D.market_path(c, "raw") for c in codes]
-    for p in paths:
+        files = [D.market_path(c, "raw") for c in codes]
+    for p in files:
         if p.exists():
             df = pd.read_parquet(p)
             raw[p.parent.name] = df.set_index("日期")["收盘"].sort_index()

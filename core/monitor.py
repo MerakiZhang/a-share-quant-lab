@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from core import data as D
+from core.config import paths
 from core.domain.filters import apply_filters, normalize_panel_columns
 from core.factors import neutral_rank
 from core.schema import ROOT, load_rule
@@ -102,7 +103,7 @@ def ew_nav(pool_id, start):
 
 
 def circuit_breaker(pid, pool_id):
-    p = ROOT / "portfolios" / pid / "nav.csv"
+    p = paths.current().portfolios / pid / "nav.csv"
     if not p.exists():
         return {"status": "no_paper_history", "consecutive_underperform": 0}
     paper = pd.read_csv(p, parse_dates=["date"]).set_index("date")["nav"]
@@ -142,7 +143,7 @@ def run(pdef, cb=None):
     status = {"portfolio": pdef.id, "checked_at": datetime.now().isoformat(timespec="seconds"),
               "factor_ic": ic, "circuit_breaker": cb, "warnings": warns,
               "core_negative": negs, "action": action}
-    out = ROOT / "portfolios" / pdef.id / "monitoring.json"
+    out = paths.current().portfolios / pdef.id / "monitoring.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(status, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[监测:{pdef.id}] IC: " + ", ".join(

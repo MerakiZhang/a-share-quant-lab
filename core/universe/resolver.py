@@ -3,6 +3,7 @@ from datetime import date
 
 import pandas as pd
 
+from core.config import paths
 from core import data as D
 from core.schema import load_pool
 
@@ -22,7 +23,7 @@ def _listing_dates(max_age_days=30):
     import time
 
     import akshare as ak
-    cache = D.DATA / "universe" / "listing_dates.parquet"
+    cache = paths.current().data / "universe" / "listing_dates.parquet"
     if cache.exists() and time.time() - cache.stat().st_mtime < max_age_days * 86400:
         return pd.read_parquet(cache).set_index("code")["上市日期"]
     try:

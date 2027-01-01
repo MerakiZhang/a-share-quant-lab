@@ -8,6 +8,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from core.config import paths  # noqa: E402
 from core import data as D  # noqa: E402
 from core.universe import resolve  # noqa: E402
 from pipelines.build_tax_bars import build_tax_bars  # noqa: E402
@@ -31,7 +32,7 @@ def main():
         print(f"[试点] 分层抽样 {len(df)} 只（seed=42）", flush=True)
     codes = df["code"].tolist()
     failed = D.incremental_fetch(codes, tuple(args.kinds.split(",")),
-                                 log=ROOT / "reports" / f"fetch_{args.pool}{'_pilot' if args.sample else ''}.json",
+                                 log=paths.current().reports / f"fetch_{args.pool}{'_pilot' if args.sample else ''}.json",
                                  workers=args.workers)
     if args.tax:
         build_tax_bars(codes)
