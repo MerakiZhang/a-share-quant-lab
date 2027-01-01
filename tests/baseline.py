@@ -112,7 +112,7 @@ def fp_inputs():
         newest = max(newest, st.st_mtime)
     out["market"] = {"files": n, "total_bytes": total, "newest_mtime": round(newest, 0)}
     # 组合状态
-    from core import portfolio as P
+    from core import paper as P
     from core.schema import load_portfolios
     out["portfolios"] = {}
     for pdef in load_portfolios():
@@ -266,7 +266,7 @@ def fp_monitor():
 
 
 def fp_portfolio():
-    from core import portfolio as P
+    from core import paper as P
     from core.schema import load_portfolios
     out = {}
     for pdef in load_portfolios():
