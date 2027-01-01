@@ -16,15 +16,10 @@ from core.config import paths
 # raw 用中文列名（未复权：日期/收盘/换手率），hfq/hfq_tax 用英文列名（date/OHLCV）。
 # 该差异在 store 内集中处理，避免泄漏到每个消费点。
 _DATE_COL = {"raw": "日期"}
-_CLOSE_COL = {"raw": "收盘"}
 
 
 def _date_col(kind):
     return _DATE_COL.get(kind, "date")
-
-
-def _close_col(kind):
-    return _CLOSE_COL.get(kind, "close")
 
 
 # ---------- 路径 ----------

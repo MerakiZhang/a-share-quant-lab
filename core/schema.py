@@ -138,11 +138,3 @@ def load_portfolios() -> list:
             raise ValueError(f"[配置校验] 组合 {pf.id} 引用了状态为 {st} 的规则 {pf.rule}，不得用于活跃组合")
         out.append(pf)
     return out
-
-
-def list_pools():
-    return sorted(p.stem for p in (CONFIG / "pools").glob("*.yaml"))
-
-
-def list_rules():
-    return sorted(p.stem for p in (CONFIG / "rules").glob("*.yaml"))

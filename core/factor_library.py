@@ -78,7 +78,7 @@ def _build_tech(code):
     d = _daily_series(code)
     if d is None:
         return {}
-    close, ret, raw_close, to, amount, h = d
+    close, ret, _raw_close, to, amount, h = d
     out = {
         "rev_5d": close / close.shift(5) - 1,
         "rev_20d": close / close.shift(20) - 1,

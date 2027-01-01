@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 from core.config import paths  # noqa: E402
 from core import data as D  # noqa: E402
-from core.pipeline import QUARTER_MONTHS, factor_ic, train_weights  # noqa: E402
+from core.pipeline import train_weights  # noqa: E402
 from core.domain.filters import apply_filters, normalize_panel_columns  # noqa: E402
 from core.schema import load_rule  # noqa: E402
 

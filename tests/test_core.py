@@ -366,10 +366,10 @@ class TestAsofMarketCap(unittest.TestCase):
     def test_float_mcap_proxy_matches_panel_formula(self):
         from core.screening.asof import asof_market
         ref = "2026-11-06"
-        df = asof_market(["999999"], ref, {"999999": 1e9},
+        df = asof_market(["999999"], ref,
                           {"size", "amount_20d", "amihud_20d"})
         row = df.loc["999999"]
-        # 流通市值代理 = 10 * (1e6 / (2/100)) = 5e8；若误用总市值会是 10*1e9=1e10
+        # 流通市值代理 = 10 * (1e6 / (2/100)) = 5e8（换手率不可用时置 NaN，不再回退总市值）
         self.assertAlmostEqual(float(row["market_cap"]), 5e8, places=0)
         self.assertAlmostEqual(float(row["size"]), 5e8, places=0)
 

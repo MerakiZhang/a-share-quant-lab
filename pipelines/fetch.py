@@ -25,7 +25,7 @@ def main():
     df = resolve(args.pool)
     if args.sample:
         parts = []
-        for board, g in df.groupby(df["code"].str[:2]):
+        for _, g in df.groupby(df["code"].str[:2]):
             n = max(1, round(args.sample * len(g) / len(df)))
             parts.append(g.sample(n=min(n, len(g)), random_state=42))
         df = pd.concat(parts)

@@ -2,7 +2,6 @@
 import json
 from datetime import datetime
 
-import numpy as np
 import pandas as pd
 
 from core import data as D
@@ -41,7 +40,7 @@ def rolling_ic(pool_id, factors, rule=None):
             out[f] = {"status": "no_data(面板缺该因子列)"}
             continue
         ics = []
-        for t, cs in recent.groupby("date"):
+        for _, cs in recent.groupby("date"):
             d = cs[[f, "fwd_ret_3m", "industry"]].dropna(subset=[f, "fwd_ret_3m"])
             if len(d) < 30:
                 continue

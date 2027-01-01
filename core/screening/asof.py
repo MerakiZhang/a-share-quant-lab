@@ -18,7 +18,7 @@ from core.domain.valuation import float_market_cap
 from core.screening.factors import ttm_map
 
 
-def asof_market(codes, ref, shares_map, pv_needed):
+def asof_market(codes, ref, pv_needed):
     rows = {}
     ref = pd.Timestamp(ref)
     for c in codes:
@@ -42,9 +42,9 @@ def asof_market(codes, ref, shares_map, pv_needed):
         fm = float_market_cap(price, vol, t_last)
         row = {"price": price,
                "amount": price * vol if vol and vol > 0 else float("nan")}
-        # 换手率不可用时**不再回退到今日总股本**（2027-01-01 审计）：shares_map 由
-        # 当前快照的 总市值/最新价 反推，用于历史 asof 日期属前视。改为一律置 NaN，
-        # 让 min_market_cap 筛选剔除该股——宁可少一只，不可用了未来信息。
+        # 换手率不可用时一律置 NaN（2027-01-01 审计）：此前会回退到由当前快照
+        # 总市值/最新价 反推的总股本，用于历史 asof 日期属前视。宁可少一只，
+        # 不可用了未来信息（min_market_cap 会剔除该股）。
         row["market_cap"] = float(fm) if pd.notna(fm) else float("nan")
         close = h.set_index("date")["close"]
         if len(close) >= 61 and len(to_series) >= 21:
@@ -72,11 +72,7 @@ def build_asof_cross_section(spot, yjbb, uni, pv_needed, rq, ref):
     s = spot.copy()
     s["代码"] = s["代码"].astype(str)
     s = s[s["代码"].isin(set(uni["code"]))]
-    p0 = pd.to_numeric(s["最新价"], errors="coerce")
-    c0 = pd.to_numeric(s["总市值"], errors="coerce")
-    shares_map = {cd: float(cv) / float(pv) for cd, pv, cv in zip(s["代码"], p0, c0)
-                  if pd.notna(pv) and pv > 0 and pd.notna(cv) and cv > 0}
-    mk = asof_market(s["代码"].tolist(), ref, shares_map, pv_needed)
+    mk = asof_market(s["代码"].tolist(), ref, pv_needed)
     mk = mk.rename_axis("代码").reset_index()
     y = yjbb.copy()
     y["股票代码"] = y["股票代码"].astype(str)

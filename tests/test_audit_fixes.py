@@ -214,8 +214,11 @@ class TestRemainingAuditFixes(unittest.TestCase):
 
         from core.screening import asof
         src = inspect.getsource(asof.asof_market)
-        self.assertIn("不再回退到今日总股本", src)
-        self.assertNotIn("price * sh if", src)
+        # 不得再用 shares_map / 总股本回退（今日总股本用于历史 asof 属前视）
+        self.assertNotIn("shares_map", src, "asof_market 不得再有 shares_map 参数")
+        self.assertNotIn("price * sh", src)
+        self.assertIn('float(fm) if pd.notna(fm) else float("nan")', src,
+                      "换手率不可用时 market_cap 必须置 NaN")
 
     # ⑤ 成交量参与率约束
     def test_volume_limit_enforced(self):
