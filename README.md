@@ -39,17 +39,26 @@ A股量化研究框架：**多池 × 多规则**因子选股，预注册纪律 +
 ## 架构
 
 ```
-core/        引擎层（池/规则无关）：数据仓库·因子·验证·回测·模拟盘·监测
+core/        引擎层（池/规则无关），分层且依赖只向下：
+             domain（口径唯一真源·纯函数）· data（仓库与数据源）· config（路径注入）
+             screening（筛选）· paper（模拟盘）· pipeline（面板/验证/回测）
+             universe（池解析）· monitor（监测熔断）· factors · factor_library · schema
 config/      声明式定义：pools/ · rules/ · costs/ · portfolios.yaml
              ★ 加池子/加规则 = 加一个YAML + 预注册文档，core零改动
 pipelines/   薄CLI：screen / fetch / update_data / run_daily / regression_lm
 data/        统一数据仓库（不入git，脚本重建）：market按代码共享·财报·分红·指数
-research/    每规则：PREREG → 验证 → 回测 → 裁决
+research/    每规则：PREREG → 验证 → 回测 → 裁决（依赖 core，不得反向）
 portfolios/  模拟盘状态与净值（虚拟资金）
 docs/        ARCHITECTURE.md · PROGRESS.md · FREQUENCY_PREREG.md
 openspec/    工程规格（基线 specs/ + 变更 changes/，见「工程变更流程」）
-tests/       单元测试（PIT/中性化/成本/涨停/增量更新）
+tests/       单元测试 · 架构守护 · 未定义名检查 · 行为基线 · 回归
 ```
+
+分层约束由测试强制（`tests/test_architecture_guard.py`）：`core` 不得 import `pipelines`/`research`；
+`core/domain` 不得依赖 `data`/`config` 且不得做文件 IO。口径（PIT/TTM、流通市值代理、涨停、筛选条件）
+统一收口在 `core/domain`，研究与生产共用同一份——历史上这些口径各有 2~3 份副本，是最危险的隐性耦合。
+
+改动提交前须过四道闸门：`bash tests/gate.sh`（单元测试 / 行为等价基线 / 冻结快照回归 / OpenSpec strict）。
 
 ## 快速开始
 
