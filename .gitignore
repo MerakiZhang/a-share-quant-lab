@@ -6,7 +6,7 @@ screener/cache/
 screener/paper_state.json
 screener/output/*.csv
 research/output/*.csv
-data/
+/data/
 portfolios/*/state.json
 reports/*.csv
 .workbuddy/
