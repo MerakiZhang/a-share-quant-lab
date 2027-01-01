@@ -1,0 +1,13 @@
+{
+  "updated_at": "2027-01-01T07:27:59",
+  "target_trading_day": "2026-12-31",
+  "codes": 4106,
+  "stats": {
+    "updated": 8212
+  },
+  "changed": {
+    "raw": 4106,
+    "hfq": 4106
+  },
+  "failed": []
+}
