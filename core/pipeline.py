@@ -9,6 +9,9 @@ import numpy as np
 import pandas as pd
 
 from core import data as D
+from core.domain.limits import limit_up_closed
+from core.domain.pit import avail_date, latest_report_date, ttm_value
+from core.domain.valuation import float_market_cap
 from core.factors import apply_rule_score, composite, fin_mask
 from core.schema import CostProfile, RuleDef
 
@@ -16,28 +19,15 @@ QUARTER_MONTHS = {3, 6, 9, 12}
 REV_G = "营业总收入-同比增长"
 PROFIT_G = "净利润-同比增长"
 
+__all__ = ["avail_date", "latest_report_date", "limit_up_closed", "quarter_ends",
+           "build_panel", "ic_stats", "factor_ic", "train_weights", "load_raw_close",
+           "build_schedule", "make_strategy_cls", "run_backtest", "perf", "QUARTER_MONTHS"]
+
 
 # ---------- PIT ----------
-def avail_date(q):
-    y, m = int(q[:4]), int(q[4:6])
-    if m == 3:
-        return pd.Timestamp(y, 5, 1)
-    if m == 6:
-        return pd.Timestamp(y, 9, 1)
-    if m == 9:
-        return pd.Timestamp(y, 11, 1)
-    return pd.Timestamp(y + 1, 5, 1)
-
-
-def latest_report_date(today=None):
-    today = today or datetime.now().date()
-    y, m = today.year, today.month
-    cands = []
-    for yy in (y - 1, y):
-        for mm, dd, am, ay in [(3, 31, 5, yy), (6, 30, 9, yy), (9, 30, 11, yy), (12, 31, 5, yy + 1)]:
-            if (ay, am) <= (y, m):
-                cands.append((f"{yy}{mm:02d}{dd}", (ay, am)))
-    return max(cands, key=lambda x: (x[1], x[0]))[0]
+# avail_date / latest_report_date / limit_up_closed 已收敛到 core.domain（纯函数），
+# 此处仅 re-export 以兼容既有 `from core.pipeline import ...` 调用点。
+# TTM 折算统一走 core.domain.pit.ttm_value（原先面板与 screen 各一份实现）。
 
 
 def quarter_ends():
@@ -69,19 +59,6 @@ def build_panel(pool_id, codes, start="2019-01-31", end=None):
             fin.setdefault(c, {})[q] = rec
             eps_cum.setdefault(c, {})[q] = _num(rec["每股收益"])
             ocf_cum.setdefault(c, {})[q] = _num(rec["每股经营现金流量"])
-
-    def _ttm(cum, c, q):
-        e = cum.get(c, {})
-        y, m = int(q[:4]), int(q[4:6])
-        cur = e.get(q)
-        if cur is None:
-            return None
-        if m == 12:
-            return cur
-        pa, ps = e.get(f"{y-1}1231"), e.get(f"{y-1}{q[4:]}")
-        if pa is None or ps is None:
-            return None
-        return cur + pa - ps
 
     raw, hfq = {}, {}
     for c in codes:
@@ -126,13 +103,9 @@ def build_panel(pool_id, codes, start="2019-01-31", end=None):
             q = max(usable)
             r = fin[c][q]
             bps, eps, ocf = _num(r["每股净资产"]), _num(r["每股收益"]), _num(r["每股经营现金流量"])
-            e_ttm, o_ttm = _ttm(eps_cum, c, q), _ttm(ocf_cum, c, q)
-            # 流通市值代理：raw换手率 + hfq成交量 → 流通股本 × 不复权价
-            size = None
-            to = _num(dr.iloc[i]["换手率"])
-            vol = _num(hc.iloc[j]["volume"])
-            if to and to > 0 and vol and vol > 0:
-                size = p_raw * (vol / (to / 100.0))
+            e_ttm, o_ttm = ttm_value(eps_cum, c, q), ttm_value(ocf_cum, c, q)
+            # 流通市值代理（core.domain.valuation，与实盘筛选同一公式）
+            size = float_market_cap(p_raw, _num(hc.iloc[j]["volume"]), _num(dr.iloc[i]["换手率"]))
             rows.append({
                 "date": t, "code": c, "name": r["股票简称"], "industry": r["所处行业"],
                 "report_q": q, "price": p_raw,
@@ -211,23 +184,6 @@ def load_raw_close(codes=None):
             df = pd.read_parquet(p)
             raw[p.parent.name] = df.set_index("日期")["收盘"].sort_index()
     return raw
-
-
-def limit_up_closed(code, date, raw_close):
-    s = raw_close.get(code)
-    if s is None:
-        return False
-    i = s.index.searchsorted(date, side="right") - 1
-    if i < 1 or (date - s.index[i]).days > 10:
-        return False
-    close, prev = float(s.iloc[i]), float(s.iloc[i - 1])
-    if prev <= 0:
-        return False
-    if code.startswith(("30", "68")):
-        pct = 0.20 if (code.startswith("68") or date >= pd.Timestamp("2020-08-24")) else 0.10
-    else:
-        pct = 0.10
-    return close >= round(prev * (1 + pct), 2) - 0.001
 
 
 def build_schedule(panel, rule, calendar, raw_close, start=None, end=None,

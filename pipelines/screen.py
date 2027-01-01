@@ -8,9 +8,11 @@ import numpy as np
 import pandas as pd
 
 from core import data as D
+from core.domain.filters import apply_filters
+from core.domain.pit import latest_report_date, ttm_value
+from core.domain.valuation import float_market_cap
 from core.factors import apply_rule_score
-from core.filters import apply_filters
-from core.pipeline import latest_report_date, quarter_ends, _num
+from core.pipeline import quarter_ends, _num
 from core.schema import load_rule
 from core.universe import resolve
 
@@ -27,20 +29,8 @@ def _ttm_map(codes, rq):
             eps.setdefault(c, {})[q] = _num(rec["每股收益"])
             ocf.setdefault(c, {})[q] = _num(rec["每股经营现金流量"])
 
-    def ttm(cum, c):
-        e = cum.get(c, {})
-        y, m = int(rq[:4]), int(rq[4:6])
-        cur = e.get(rq)
-        if cur is None:
-            return None
-        if m == 12:
-            return cur
-        pa, ps = e.get(f"{y-1}1231"), e.get(f"{y-1}{rq[4:]}")
-        if pa is None or ps is None:
-            return None
-        return cur + pa - ps
-
-    return {c: ttm(eps, c) for c in codes}, {c: ttm(ocf, c) for c in codes}
+    return ({c: ttm_value(eps, c, rq) for c in codes},
+            {c: ttm_value(ocf, c, rq) for c in codes})
 
 
 def _price_volume(codes, needed):
@@ -67,10 +57,9 @@ def _price_volume(codes, needed):
         if "vol_60d" in needed:
             row["vol_60d"] = float(ret.iloc[-60:].std())
         if "size" in needed:
-            t = float(to.iloc[-1])
-            v = float(hh["volume"].iloc[-1])
-            raw_close = float(rr["收盘"].iloc[-1])
-            row["size"] = raw_close * (v / (t / 100)) if t > 0 and v > 0 else float("nan")
+            row["size"] = float_market_cap(float(rr["收盘"].iloc[-1]),
+                                           float(hh["volume"].iloc[-1]),
+                                           float(to.iloc[-1]))
         if "amount_20d" in needed or "amihud_20d" in needed:
             rc = rr["收盘"].reindex(close.index)
             amt = (rc * hh["volume"]).astype(float)
@@ -106,10 +95,10 @@ def _asof_market(codes, ref, shares_map, pv_needed):
         price = float(r["收盘"].iloc[-1])
         to_series = r.set_index("日期")["换手率"].dropna()
         vol = float(h["volume"].iloc[-1])
-        # 市值口径与研究面板一致：流通市值代理 = 收盘价 ×（成交量 / 换手率）——与面板 size 同公式。
+        # 市值口径与研究面板一致：流通市值代理（core.domain.valuation，与面板 size 同公式）。
         # （2026-12-26 第三轮审核：生产此前用总市值、研究用流通市值代理，小盘约 4.7% 股票边界不一致）
         t_last = float(to_series.iloc[-1]) if len(to_series) else float("nan")
-        fm = price * (vol / (t_last / 100.0)) if (t_last and t_last > 0 and vol and vol > 0) else float("nan")
+        fm = float_market_cap(price, vol, t_last)
         row = {"price": price,
                "amount": price * vol if vol and vol > 0 else float("nan")}
         sh = shares_map.get(c)
@@ -219,7 +208,7 @@ def screen(pool_id, rule_id, base_rule_id=None, write=True, spot_df=None, top_n=
             pv = _price_volume(set(df["代码"]), pv_needed)
             df = df.merge(pv, left_on="代码", right_index=True, how="left")
 
-    # 与回测共用的筛选口径（core.filters）：pe_range/pb_max/流动性/市值/护栏/因子完整性
+    # 与回测共用的筛选口径（core.domain.filters）：pe_range/pb_max/流动性/市值/护栏/因子完整性
     df = apply_filters(df, rule.filters, rule.factors)
 
     if base_rule_id:  # 兼容旧实现：先按基础规则的因子完整性过滤

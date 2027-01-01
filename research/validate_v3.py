@@ -17,7 +17,7 @@ ROOT = BASE.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from core import data as D  # noqa: E402
-from core.filters import apply_panel_filters  # noqa: E402
+from core.domain.filters import apply_panel_filters  # noqa: E402
 from core.schema import load_rule  # noqa: E402
 
 RULE_V3 = load_rule("lm_value_v3")  # 筛选口径与生产一致

@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 
 from core import data as D
+from core.domain.limits import is_limit_up
 from core.schema import ROOT, CostProfile, PortfolioDef, load_costs
 
 PORT_DIR = ROOT / "portfolios"
@@ -131,11 +132,8 @@ def limit_up_codes(codes, price_map, today=None):
         raw = raw[raw.index < today]
         if len(raw) < 1:
             continue
-        prev = float(raw.iloc[-1])
-        if prev <= 0:
-            continue
-        pct = 0.20 if c.startswith(("30", "68")) else 0.10
-        if p >= round(prev * (1 + pct), 2) - 0.001:
+        # 判定口径统一走 core.domain.limits（date=None = 现行规则）
+        if is_limit_up(p, float(raw.iloc[-1]), c):
             out.add(c)
     return out
 

@@ -240,7 +240,7 @@ class TestTaxFormula(unittest.TestCase):
 
 class TestSharedFilters(unittest.TestCase):
     def test_apply_filters_all_conditions(self):
-        from core.filters import apply_filters
+        from core.domain.filters import apply_filters
         df = pd.DataFrame({
             "name": ["A", "ST甲", "B", "C", "D", "E"],
             "price": [10.0, 5.0, 2.5, 10.0, 10.0, 10.0],

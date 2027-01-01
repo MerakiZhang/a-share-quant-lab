@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from core import data as D  # noqa: E402
-from core.filters import apply_filters  # noqa: E402
+from core.domain.filters import apply_filters  # noqa: E402
 from core.schema import load_rule  # noqa: E402
 
 OUT = Path(__file__).resolve().parent / "panel.parquet"

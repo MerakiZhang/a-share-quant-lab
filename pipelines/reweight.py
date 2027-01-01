@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 from core import data as D  # noqa: E402
 from core.pipeline import QUARTER_MONTHS, factor_ic, train_weights  # noqa: E402
-from core.filters import apply_filters  # noqa: E402
+from core.domain.filters import apply_filters, normalize_panel_columns  # noqa: E402
 from core.schema import load_rule  # noqa: E402
 
 
@@ -42,12 +42,8 @@ def main():
     panel = pd.read_parquet(p)
     train_end = pd.Timestamp(args.train_end or f"{date.today().year}-01-01")
 
-    # 与生产同筛选口径（core.filters）后再算 IC/选权（2026-12-26 审计修复）
-    d = panel.copy()
-    if "amount" not in d:
-        d["amount"] = d["size"] * d["turnover"] / 100.0
-    if "market_cap" not in d:
-        d["market_cap"] = d["size"]
+    # 与生产同筛选口径（core.domain.filters）后再算 IC/选权（2026-12-26 审计修复）
+    d = normalize_panel_columns(panel)
     try:
         panel = apply_filters(d, rule.filters, rule.factors)
     except KeyError:

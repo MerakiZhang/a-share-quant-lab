@@ -187,6 +187,41 @@ def fp_panel():
     return out
 
 
+def fp_build_panel():
+    """build_panel 指纹：小样本重建到临时路径（不覆盖真实面板）。
+
+    面板构建原先不在闸门覆盖内，而 Phase 2 要改它用到的流通市值代理公式——
+    必须先补覆盖再动公式，否则改坏了查不出来。
+    """
+    import tempfile
+
+    from core import data as D
+    from core.pipeline import build_panel
+
+    out = {}
+    _orig = D.panel_path
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        D.panel_path = lambda pool_id: tmp / f"{pool_id}.parquet"
+        try:
+            for pool, _rule, _n in PORTFOLIOS:
+                uni = pd.read_parquet(D.universe_path(pool))
+                codes = sorted(uni["code"].astype(str))[:12]
+                codes = [c for c in codes
+                         if D.market_path(c, "raw").exists() and D.market_path(c, "hfq").exists()]
+                panel = build_panel(pool, codes, start="2024-01-31", end="2026-12-31")
+                out[pool] = {
+                    "codes": codes,
+                    "shape": list(panel.shape),
+                    "columns": list(panel.columns),
+                    "col_hashes": _col_hashes(panel),
+                    "size_notna": int(panel["size"].notna().sum()),
+                }
+        finally:
+            D.panel_path = _orig
+    return out
+
+
 def fp_research():
     """研究链路：面板切片上的因子 IC 与 WF 选权。"""
     from core import data as D
@@ -255,7 +290,7 @@ def fp_pure():
     """纯口径函数：这些是 Phase 2 收敛的对象，必须先锁住现有行为。"""
     import numpy as np
     from core.factors import apply_rule_score, composite, neutral_rank
-    from core.filters import apply_filters
+    from core.domain.filters import apply_filters
     from core.pipeline import avail_date, latest_report_date, limit_up_closed
     from core.schema import load_rule
 
@@ -334,6 +369,7 @@ def capture(heal=False):
         "inputs": fp_inputs(),
         "screen": fp_screen(),
         "panel": fp_panel(),
+        "build_panel": fp_build_panel(),
         "research": fp_research(),
         "monitor": fp_monitor(),
         "portfolio": fp_portfolio(),

@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 
 from core import data as D
-from core.filters import apply_filters
+from core.domain.filters import apply_filters, normalize_panel_columns
 from core.pipeline import _num, quarter_ends
 from core.schema import load_rule
 
@@ -177,11 +177,7 @@ def compute_extended_factors(pool, rule_id, out_path=None):
     rule = load_rule(rule_id)
     f = dict(rule.filters)
     f.pop("require_cols", None)
-    d = base.copy()
-    if "amount" not in d:
-        d["amount"] = d["size"] * d["turnover"] / 100.0
-    if "market_cap" not in d:
-        d["market_cap"] = d["size"]
+    d = normalize_panel_columns(base)
     keep_idx = apply_filters(d, f, rule.factors).index
     base["pass_base"] = base.index.isin(keep_idx)
     if out_path is not None:

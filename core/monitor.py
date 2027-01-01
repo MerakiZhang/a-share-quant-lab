@@ -6,8 +6,8 @@ import numpy as np
 import pandas as pd
 
 from core import data as D
+from core.domain.filters import apply_filters, normalize_panel_columns
 from core.factors import neutral_rank
-from core.filters import apply_filters
 from core.schema import ROOT, load_rule
 from core.universe import resolve
 
@@ -20,13 +20,8 @@ def _filtered_panel(panel, rule):
     """监测口径与生产一致：按规则 filters 过滤面板（2026-12-26 修复：此前未过滤）。"""
     if rule is None or not getattr(rule, "filters", None):
         return panel
-    d = panel.copy()
-    if "amount" not in d:
-        d["amount"] = d["size"] * d["turnover"] / 100.0
-    if "market_cap" not in d:
-        d["market_cap"] = d["size"]
     try:
-        return apply_filters(d, rule.filters, rule.factors)
+        return apply_filters(normalize_panel_columns(panel), rule.filters, rule.factors)
     except KeyError:
         return panel
 
