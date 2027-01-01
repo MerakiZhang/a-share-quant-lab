@@ -19,7 +19,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from core import data as D, portfolio as P, monitor as M  # noqa: E402
+from core import data as D, monitor as M, paper as P  # noqa: E402
 from core.schema import load_costs, load_portfolios, load_rule  # noqa: E402
 from pipelines.screen import screen  # noqa: E402
 

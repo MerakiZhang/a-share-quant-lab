@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
 from core import data as D  # noqa: E402
+from core.factor_library import add_price_volume_factors  # noqa: E402
 from core.pipeline import build_panel, QUARTER_MONTHS  # noqa: E402
 
 HYPOTHESES = {  # 预注册：因子 -> lower_better
@@ -34,38 +35,6 @@ def pilot_codes():
     codes = [c for c in uni["code"]
              if D.market_path(c, "raw").exists() and D.market_path(c, "hfq").exists()]
     return codes
-
-
-def add_price_volume_factors(panel, codes):
-    """月末时点的20日反转/60日波动/20日换手（与面板时点守卫一致：<=t且10日内）。"""
-    rev, vol, to = {}, {}, {}
-    for c in codes:
-        hfq = pd.read_parquet(D.market_path(c, "hfq")).rename(columns=str.lower)
-        raw = pd.read_parquet(D.market_path(c, "raw"))
-        hfq["date"] = pd.to_datetime(hfq["date"])
-        raw["日期"] = pd.to_datetime(raw["日期"])
-        h = hfq.set_index("date").sort_index()
-        r = raw.set_index("日期").sort_index()
-        close = h["close"]
-        ret = close.pct_change()
-        rev[c] = (close / close.shift(20) - 1)
-        vol[c] = ret.rolling(60).std()
-        to[c] = r["换手率"].rolling(20).mean()
-
-    def sample(series_map, c, t):
-        s = series_map.get(c)
-        if s is None:
-            return np.nan
-        i = s.index.searchsorted(t, side="right") - 1
-        if i < 0 or (t - s.index[i]).days > 10:
-            return np.nan
-        v = s.iloc[i]
-        return float(v) if pd.notna(v) else np.nan
-
-    panel["reversal_20d"] = [sample(rev, r.code, r.date) for r in panel.itertuples()]
-    panel["vol_60d"] = [sample(vol, r.code, r.date) for r in panel.itertuples()]
-    panel["turnover_20d"] = [sample(to, r.code, r.date) for r in panel.itertuples()]
-    return panel
 
 
 def neutral_ind_size(d, col):

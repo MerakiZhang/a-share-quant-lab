@@ -6,9 +6,11 @@ import numpy as np
 import pandas as pd
 
 from core import data as D
+from core.config import paths
+from core.domain.filters import apply_filters, normalize_panel_columns
 from core.factors import neutral_rank
-from core.filters import apply_filters
 from core.schema import ROOT, load_rule
+from core.universe import resolve
 
 IC_WINDOW_MONTHS = 36  # 2026-12-26：24→36（不重叠季末采样下 24 个月仅 8 个点，阈值判定过噪）
 IC_WARN, IR_WARN = 0.02, 0.3
@@ -19,13 +21,8 @@ def _filtered_panel(panel, rule):
     """监测口径与生产一致：按规则 filters 过滤面板（2026-12-26 修复：此前未过滤）。"""
     if rule is None or not getattr(rule, "filters", None):
         return panel
-    d = panel.copy()
-    if "amount" not in d:
-        d["amount"] = d["size"] * d["turnover"] / 100.0
-    if "market_cap" not in d:
-        d["market_cap"] = d["size"]
     try:
-        return apply_filters(d, rule.filters, rule.factors)
+        return apply_filters(normalize_panel_columns(panel), rule.filters, rule.factors)
     except KeyError:
         return panel
 
@@ -72,7 +69,6 @@ def rolling_ic(pool_id, factors, rule=None):
 
 def ew_nav(pool_id, start):
     """股票池等权基准：季度再平衡、含分红(hfq)、无成本——与回测"池等权"口径一致。"""
-    from pipelines.universe import resolve
     codes = resolve(pool_id, save=False)["code"].tolist()
     closes = {}
     for c in codes:
@@ -107,7 +103,7 @@ def ew_nav(pool_id, start):
 
 
 def circuit_breaker(pid, pool_id):
-    p = ROOT / "portfolios" / pid / "nav.csv"
+    p = paths.current().portfolios / pid / "nav.csv"
     if not p.exists():
         return {"status": "no_paper_history", "consecutive_underperform": 0}
     paper = pd.read_csv(p, parse_dates=["date"]).set_index("date")["nav"]
@@ -147,7 +143,7 @@ def run(pdef, cb=None):
     status = {"portfolio": pdef.id, "checked_at": datetime.now().isoformat(timespec="seconds"),
               "factor_ic": ic, "circuit_breaker": cb, "warnings": warns,
               "core_negative": negs, "action": action}
-    out = ROOT / "portfolios" / pdef.id / "monitoring.json"
+    out = paths.current().portfolios / pdef.id / "monitoring.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(status, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[监测:{pdef.id}] IC: " + ", ".join(

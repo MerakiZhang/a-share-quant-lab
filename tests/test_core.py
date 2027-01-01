@@ -13,7 +13,8 @@ sys.path.insert(0, str(ROOT))
 
 from core.pipeline import avail_date, latest_report_date  # noqa: E402
 from core.factors import neutral_rank  # noqa: E402
-from core import portfolio as P  # noqa: E402
+from core import paper as P  # noqa: E402
+from core.config import paths  # noqa: E402
 from core.schema import CostProfile, PortfolioDef  # noqa: E402
 
 
@@ -47,11 +48,11 @@ class TestNeutralization(unittest.TestCase):
 class TestPaper(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
-        self._orig = P.PORT_DIR
-        P.PORT_DIR = Path(self._tmp.name)
+        self._cm = paths.override(portfolios=Path(self._tmp.name))
+        self._cm.__enter__()
 
     def tearDown(self):
-        P.PORT_DIR = self._orig
+        self._cm.__exit__(None, None, None)
         self._tmp.cleanup()
 
     def test_buy_cost_arithmetic(self):
@@ -118,15 +119,12 @@ class TestLimitUpAndValuation(unittest.TestCase):
 
     def test_mark_to_market_missing_price_falls_back_to_raw(self):
         pdef = PortfolioDef(id="t3", pool="lm300500", rule="lm_value_v2", capital=100_000)
-        orig = P.PORT_DIR
-        P.PORT_DIR = self.raw_dir  # 必须先重定向再 init_state，否则污染真实 portfolios/ 目录
-        try:
+        # 必须先重定向再 init_state，否则污染真实 portfolios/ 目录
+        with paths.override(portfolios=self.raw_dir):
             state = P.init_state(pdef)
             state["holdings"] = {"999999": 1000}
             state["cash"] = 90_000
             nav = P.mark_to_market("t3", state, {}, today=date(2026, 1, 6))
-        finally:
-            P.PORT_DIR = orig
         # 快照缺价 → 沿用 raw 最近收盘 11.0，而非计 0
         self.assertAlmostEqual(nav, 90_000 + 1000 * 11.0, places=2)
 
@@ -136,11 +134,11 @@ class TestDeltaRebalance(unittest.TestCase):
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
-        self._orig = P.PORT_DIR
-        P.PORT_DIR = Path(self._tmp.name)
+        self._cm = paths.override(portfolios=Path(self._tmp.name))
+        self._cm.__enter__()
 
     def tearDown(self):
-        P.PORT_DIR = self._orig
+        self._cm.__exit__(None, None, None)
         self._tmp.cleanup()
 
     def test_same_target_no_churn(self):
@@ -189,13 +187,13 @@ class TestDividendCredit(unittest.TestCase):
         }).to_parquet(self.dir / "dividends.parquet", index=False)
         self._p1 = unittest.mock.patch("core.data.fundamental_path",
                                        lambda name: self.dir / f"{name}.parquet")
-        self._p2 = unittest.mock.patch("core.portfolio.PORT_DIR", self.dir)
+        self._cm = paths.override(portfolios=self.dir)
         self._p1.start()
-        self._p2.start()
+        self._cm.__enter__()
 
     def tearDown(self):
         self._p1.stop()
-        self._p2.stop()
+        self._cm.__exit__(None, None, None)
         self._tmp.cleanup()
 
     def test_credit_entitled_only_and_tax_10pct(self):
@@ -240,7 +238,7 @@ class TestTaxFormula(unittest.TestCase):
 
 class TestSharedFilters(unittest.TestCase):
     def test_apply_filters_all_conditions(self):
-        from core.filters import apply_filters
+        from core.domain.filters import apply_filters
         df = pd.DataFrame({
             "name": ["A", "ST甲", "B", "C", "D", "E"],
             "price": [10.0, 5.0, 2.5, 10.0, 10.0, 10.0],
@@ -277,11 +275,11 @@ class TestLimitUpKeepHolding(unittest.TestCase):
         self._patch_div = unittest.mock.patch(
             "core.data.fundamental_path", lambda name: self.dir / f"{name}.parquet")
         self._patch_div.start()
-        self._orig = P.PORT_DIR
-        P.PORT_DIR = self.dir
+        self._cm = paths.override(portfolios=self.dir)
+        self._cm.__enter__()
 
     def tearDown(self):
-        P.PORT_DIR = self._orig
+        self._cm.__exit__(None, None, None)
         self._patch_div.stop()
         self._patch_mkt.stop()
         self._tmp.cleanup()
@@ -305,11 +303,11 @@ class TestDividendBackfill(unittest.TestCase):
         self._p = unittest.mock.patch("core.data.fundamental_path",
                                       lambda name: self.dir / f"{name}.parquet")
         self._p.start()
-        self._orig = P.PORT_DIR
-        P.PORT_DIR = self.dir
+        self._cm = paths.override(portfolios=self.dir)
+        self._cm.__enter__()
 
     def tearDown(self):
-        P.PORT_DIR = self._orig
+        self._cm.__exit__(None, None, None)
         self._p.stop()
         self._tmp.cleanup()
 
@@ -327,14 +325,14 @@ class TestSmallCashMinCommission(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self._tmp.name)
-        self._orig = P.PORT_DIR
-        P.PORT_DIR = self.dir
+        self._cm = paths.override(portfolios=self.dir)
+        self._cm.__enter__()
         self._p = unittest.mock.patch("core.data.fundamental_path",
                                       lambda name: self.dir / f"{name}.parquet")
         self._p.start()
 
     def tearDown(self):
-        P.PORT_DIR = self._orig
+        self._cm.__exit__(None, None, None)
         self._p.stop()
         self._tmp.cleanup()
 
@@ -366,9 +364,9 @@ class TestAsofMarketCap(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_float_mcap_proxy_matches_panel_formula(self):
-        from pipelines.screen import _asof_market
+        from core.screening.asof import asof_market
         ref = "2026-11-06"
-        df = _asof_market(["999999"], ref, {"999999": 1e9},
+        df = asof_market(["999999"], ref, {"999999": 1e9},
                           {"size", "amount_20d", "amihud_20d"})
         row = df.loc["999999"]
         # 流通市值代理 = 10 * (1e6 / (2/100)) = 5e8；若误用总市值会是 10*1e9=1e10

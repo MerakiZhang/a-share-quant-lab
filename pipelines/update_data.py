@@ -20,11 +20,12 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from core.config import paths  # noqa: E402
 from core import data as D  # noqa: E402
 from core.pipeline import latest_report_date  # noqa: E402
 from core.schema import load_portfolios  # noqa: E402
 from pipelines.build_tax_bars import build_tax_bars  # noqa: E402
-from pipelines.universe import resolve  # noqa: E402
+from core.universe import resolve  # noqa: E402
 
 INDICES = ["000300", "H00300", "932000"]
 
@@ -47,7 +48,7 @@ def main():
             up = D.universe_path(args.pool)
             codes = pd.read_parquet(up)["code"].astype(str).tolist() if up is not None else []
         else:
-            codes = sorted(p.name for p in (D.DATA / "market").iterdir() if p.is_dir())
+            codes = sorted(p.name for p in (paths.current().data / "market").iterdir() if p.is_dir())
         rep = D.check_freshness(codes, kinds=("raw", "hfq", "hfq_tax"), target_date=target)
         for k, v in rep.items():
             print(f"[检查] {k}: 落后 {v['stale_count']}/{len(codes)}，最新日期分布 {v['top_last_dates']}", flush=True)
@@ -85,13 +86,13 @@ def main():
     if args.pool:
         codes = resolve(args.pool, save=False)["code"].tolist()
     else:
-        codes = sorted(p.name for p in (D.DATA / "market").iterdir() if p.is_dir())
+        codes = sorted(p.name for p in (paths.current().data / "market").iterdir() if p.is_dir())
     rep = D.check_freshness(codes, kinds=("raw", "hfq", "hfq_tax"), target_date=target)
     for k, v in rep.items():
         print(f"[检查] {k}: 落后 {v['stale_count']}/{len(codes)}，最新日期分布 {v['top_last_dates']}", flush=True)
 
     # 5. 日线增量续尾
-    log = ROOT / "reports" / f"update_{date.today().strftime('%Y%m%d')}.json"
+    log = paths.current().reports / f"update_{date.today().strftime('%Y%m%d')}.json"
     stats, changed, failed = D.update_market(codes, target_date=target,
                                              workers=args.workers, log=log)
 

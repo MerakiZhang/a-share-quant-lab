@@ -6,13 +6,19 @@ context: |
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 
   ## 项目上下文（a-share-quant-lab）
-  - A股量化研究框架：多池 × 多规则因子选股 + 模拟盘。代码在 core/（引擎）、config/（YAML 声明）、pipelines/（CLI）、tests/。
+  - A股量化研究框架：多池 × 多规则因子选股 + 模拟盘。
+    代码分层：pipelines/（薄CLI）→ core/ 业务模块（screening/paper/pipeline/universe/monitor）
+    → core/domain（口径唯一真源，纯函数无IO）→ core/data + core/config；
+    config/ 为 YAML 声明，tests/ 为测试与架构守护。
   - 架构与运行方式见 docs/ARCHITECTURE.md；研究结论与交接见 docs/PROGRESS.md；各规则预注册与裁决见 research/*/PREREG.md。
   - 现有能力基线规格在 openspec/specs/（data-warehouse / universe-resolution / stock-screening /
     paper-portfolio / monitoring / config-system / research-pipeline）。
   - 边界：OpenSpec 管理「工程需求与系统行为」的变更（如新增池子/规则/组合、改交易纪律、改数据口径）；
     因子有效性验证、预注册假设、walk-forward 裁决属于研究流程，记录在 research/*/PREREG.md 与 docs/PROGRESS.md，不进 OpenSpec。
-  - 修改筛选/回测口径时须同步更新对应 spec，并保证 tests/（37项）与 pipelines/regression_lm.py 通过。
+  - 修改筛选/回测口径时须同步更新对应 spec，并保证 `bash tests/gate.sh` 四道闸门全绿
+    （单元测试 / 行为等价基线 / 冻结快照回归 / OpenSpec strict）。
+  - 分层约束由 tests/test_architecture_guard.py 强制：core 不得 import pipelines/research，
+    core/domain 不得依赖 data/config 且不得做文件 IO。
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.

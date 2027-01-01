@@ -1,13 +1,22 @@
-"""规则筛选条件：生产 screen 与研究验证/回测共用，防止"研究口径 ≠ 生产口径"。
+"""规则筛选条件：生产 screen 与研究验证/回测共用，防止「研究口径 ≠ 生产口径」。
+
+纯函数，无 IO（不读盘、不写盘），只对传入的 DataFrame 做过滤。
 
 统一要求输入列（调用方负责构造）：
   name, price, amount, market_cap, pe_ttm, pb, eps_ttm（以及 require_cols 里的因子列）
-研究面板用 apply_panel_filters：amount = size×turnover/100（size为流通市值代理，turnover为百分数）；
-market_cap 以流通市值 size 代理（与生产"总市值"存在细微口径差，lm 成分为大中盘几乎不触边界）。
+
+面板侧用 normalize_panel_columns 补齐 amount / market_cap：
+  amount     = size × turnover / 100（size 为流通市值代理，turnover 为百分数）
+  market_cap = size（流通市值代理；与生产「总市值」存在细微口径差，
+               lm 成分为大中盘几乎不触边界）
+
+Phase 2 收敛前，这段补列逻辑在 core/filters、core/monitor、pipelines/reweight
+三处各复制一份；现统一为 normalize_panel_columns。
 """
 
 
 def apply_filters(df, rule_filters, factor_names=()):
+    """按规则筛选条件过滤截面。返回过滤后的 DataFrame（不修改入参）。"""
     f = rule_filters or {}
     d = df
     if "price" in d:
@@ -34,11 +43,16 @@ def apply_filters(df, rule_filters, factor_names=()):
     return d
 
 
-def apply_panel_filters(cs, rule):
-    """研究面板截面 → 构造 amount/market_cap 后套用与生产相同的筛选。"""
-    d = cs.copy()
+def normalize_panel_columns(df):
+    """面板截面 → 补齐生产筛选所需的 amount / market_cap 列（返回副本）。"""
+    d = df.copy()
     if "amount" not in d:
         d["amount"] = d["size"] * d["turnover"] / 100.0
     if "market_cap" not in d:
         d["market_cap"] = d["size"]
-    return apply_filters(d, rule.filters, rule.factors)
+    return d
+
+
+def apply_panel_filters(cs, rule):
+    """研究面板截面 → 套用与生产完全相同的筛选。"""
+    return apply_filters(normalize_panel_columns(cs), rule.filters, rule.factors)
