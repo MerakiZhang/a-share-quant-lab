@@ -5,6 +5,7 @@ import pandas as pd
 
 from core.config import paths
 from core import data as D
+from core.data import sources
 from core.schema import load_pool
 
 
@@ -22,30 +23,11 @@ def _listing_dates(max_age_days=30):
     """
     import time
 
-    import akshare as ak
     cache = paths.current().data / "universe" / "listing_dates.parquet"
     if cache.exists() and time.time() - cache.stat().st_mtime < max_age_days * 86400:
         return pd.read_parquet(cache).set_index("code")["上市日期"]
     try:
-        sh = ak.stock_info_sh_name_code(symbol="主板A股")
-        sz = ak.stock_info_sz_name_code(symbol="A股列表")
-        frames = []
-        # 沪市两分支必须硬断言列名（2027-01-01 审计）：原实现用 `if "上市日期" in cols`
-        # 静默跳过，上游列名一变就会**丢光整个沪主板 + 科创板**的上市日期，
-        # 随后 listed_lt_1y 的 notna() 把这些股票全部剔出池子——池子静默缩水。
-        for df_, board in ((sh, "沪市主板"), (ak.stock_info_sh_name_code(symbol="科创板"), "科创板")):
-            missing = [c for c in ("证券代码", "上市日期") if c not in df_.columns]
-            if missing:
-                raise ValueError(f"[universe] {board}上市日期接口缺少列 {missing}"
-                                 f"（实际列：{list(df_.columns)[:8]}）——拒绝写缓存，避免池静默缩水")
-            frames.append(df_[["证券代码", "上市日期"]].rename(columns={"证券代码": "code"}))
-        col = "A股上市日期" if "A股上市日期" in sz.columns else "上市日期"
-        codecol = "A股代码" if "A股代码" in sz.columns else "证券代码"
-        frames.append(sz[[codecol, col]].rename(columns={codecol: "code", col: "上市日期"}))
-        ld = pd.concat(frames, ignore_index=True)
-        ld["code"] = ld["code"].astype(str)
-        ld["上市日期"] = pd.to_datetime(ld["上市日期"], errors="coerce")
-        ld = ld.drop_duplicates(subset="code")
+        ld = sources.fetch_listing_dates()
         cache.parent.mkdir(parents=True, exist_ok=True)
         ld.to_parquet(cache, index=False)
         return ld.set_index("code")["上市日期"]

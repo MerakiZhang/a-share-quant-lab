@@ -4,7 +4,8 @@
 1. core/** 不得 import pipelines / research（曾有 core.monitor → pipelines.universe）
 2. core/domain/** 为纯函数层：不得 import core.data / core.schema / pipelines / research /
    akshare / akquant，也不得出现文件 IO 调用（read_parquet/to_parquet/read_csv/to_csv/open）
-3. core/data/** 中只有 sources.py 可以 import akshare（外部源依赖收敛）
+3. core/** 与 pipelines/** 中只有 core/data/sources.py 可以 import akshare
+   （外部源依赖收敛；2027-01-01 审计把 core/universe/resolver 的直接依赖也收进来了）
 
 实现用 AST 静态扫描，不执行被检查代码。
 另含自检用例：向扫描器喂入构造的违规源码，确认它确实能报出来
@@ -76,7 +77,9 @@ def scan_source(src, rel_path):
             viol.append(("core 不得反向依赖 CLI/研究层", f"{rel_path}:{line} import {mod}"))
         if in_domain and any(mod == p or mod.startswith(p + ".") for p in DOMAIN_FORBIDDEN_MODULES):
             viol.append(("domain 必须是纯函数层", f"{rel_path}:{line} import {mod}"))
-        if in_data and mod.split(".")[0] == "akshare" and Path(rel_path).name != "sources.py":
+        in_pipelines = parts and parts[0] == "pipelines"
+        if (in_core or in_pipelines) and mod.split(".")[0] == "akshare" \
+                and not (in_data and Path(rel_path).name == "sources.py"):
             viol.append(("akshare 依赖须收敛在 core/data/sources.py", f"{rel_path}:{line} import {mod}"))
 
     if in_domain:
@@ -116,9 +119,13 @@ class TestArchitectureGuard(unittest.TestCase):
         self.assertTrue(any("文件 IO" in r for r, _ in v), f"未检出: {v}")
 
     def test_guard_detects_stray_akshare(self):
-        src = "import akshare as ak\n"
-        v = scan_source(src, Path("core/data/updater.py"))
-        self.assertTrue(any("akshare" in r for r, _ in v), f"未检出: {v}")
+        for rel in ("core/data/updater.py", "core/universe/resolver.py", "pipelines/fetch.py"):
+            v = scan_source("import akshare as ak\n", Path(rel))
+            self.assertTrue(any("akshare" in r for r, _ in v), f"{rel} 未检出: {v}")
+
+    def test_guard_detects_akshare_in_pipelines(self):
+        v = scan_source("import akshare as ak\n", Path("pipelines/update_data.py"))
+        self.assertTrue(any("akshare" in r for r, _ in v))
 
     def test_guard_allows_sources_akshare(self):
         src = "import akshare as ak\n"

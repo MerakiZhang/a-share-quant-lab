@@ -72,7 +72,6 @@ def get_spot(max_age_hours=12, force=False):
             print("[数据] 东财限流，降级腾讯快照（PE TTM口径）", flush=True)
             df = _fetch_spot_tx()
             source = "akshare stock_zh_a_spot_tx（腾讯，PE TTM口径）"
-        _require_cols(df, ["代码", "名称", "最新价", "成交额", "总市值", "市盈率-动态", "市净率"], "行情快照")
     except Exception as e:
         if cache_ok:  # 强制刷新失败（网络抖动等）→ 回退现有缓存，不中断 run_daily
             meta = json.loads(m.read_text(encoding="utf-8"))
@@ -80,6 +79,12 @@ def get_spot(max_age_hours=12, force=False):
                   f"（{meta.get('fetched_at')}）", flush=True)
             return pd.read_parquet(p), meta
         raise
+    # 字段断言必须在回退**之外**（2027-01-01 审计）：data-warehouse 规格要求关键拉取
+    # 断言失败 MUST 抛出明确错误。旧实现把断言放在 try 内，接口改列名时会被
+    # except Exception 吞掉并回退缓存——每次调用都失败、每次都回退，系统无限期
+    # 跑在陈旧快照上，且调用方拿到的 meta 仍是旧的，故障被降级成长期静默降级。
+    _require_cols(df, ["代码", "名称", "最新价", "成交额", "总市值", "换手率",
+                       "市盈率-动态", "市净率"], "行情快照")
     p.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(p, index=False)
     meta = {"ts": time.time(), "fetched_at": datetime.now().isoformat(timespec="seconds"),
@@ -118,6 +123,31 @@ def fetch_fhps_raw(date):
     df = fetch_retry(ak.stock_fhps_em, date=date)
     _require_cols(df, ["代码", "名称", "现金分红-现金分红比例", "除权除息日", "方案进度", "股权登记日"], "分红方案")
     return df
+
+
+def fetch_listing_dates():
+    """沪深交易所上市日期（次新过滤用）。返回 code / 上市日期 两列 DataFrame。
+
+    沪市两分支**硬断言列名**（2027-01-01 审计）：原实现在 resolver 里用
+    `if "上市日期" in cols` 静默跳过，上游列名一变就会丢光整个沪主板 + 科创板，
+    随后次新过滤的 notna() 把这些股票全部剔出池子——池子静默缩水。
+    """
+    frames = []
+    for symbol, board in (("主板A股", "沪市主板"), ("科创板", "科创板")):
+        df_ = fetch_retry(ak.stock_info_sh_name_code, symbol=symbol)
+        missing = [c for c in ("证券代码", "上市日期") if c not in df_.columns]
+        if missing:
+            raise ValueError(f"[universe] {board}上市日期接口缺少列 {missing}"
+                             f"（实际列：{list(df_.columns)[:8]}）——拒绝写缓存，避免池静默缩水")
+        frames.append(df_[["证券代码", "上市日期"]].rename(columns={"证券代码": "code"}))
+    sz = fetch_retry(ak.stock_info_sz_name_code, symbol="A股列表")
+    col = "A股上市日期" if "A股上市日期" in sz.columns else "上市日期"
+    codecol = "A股代码" if "A股代码" in sz.columns else "证券代码"
+    frames.append(sz[[codecol, col]].rename(columns={codecol: "code", col: "上市日期"}))
+    ld = pd.concat(frames, ignore_index=True)
+    ld["code"] = ld["code"].astype(str)
+    ld["上市日期"] = pd.to_datetime(ld["上市日期"], errors="coerce")
+    return ld.drop_duplicates(subset="code")
 
 
 def fetch_trade_calendar_raw():

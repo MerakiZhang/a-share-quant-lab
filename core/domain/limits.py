@@ -17,18 +17,27 @@ CHINEXT_20PCT_FROM = pd.Timestamp("2020-08-24")
 TICK_EPS = 0.001
 
 
-def limit_pct(code, date=None):
-    """该代码在 date 的涨停幅度。date=None 表示现行规则。"""
-    if code.startswith("68"):          # 科创板：始终 20%
+def limit_pct(code, date=None, name=None):
+    """该代码在 date 的涨停幅度。date=None 表示现行规则。
+
+    name 传入股票简称时识别 ST（5%）；北交所（4/8/92 前缀）为 30%。
+    2027-01-01 审计补齐：旧实现只有 68/30/其它三档，导致北交所涨 10% 就被误判
+    涨停而剔除买入、ST 真实 5% 涨停判不出（会去买入实际买不到的股票）。
+    """
+    if name and "ST" in str(name).upper():
+        return 0.05                       # ST / *ST
+    if code.startswith("68"):             # 科创板：始终 20%
         return 0.20
-    if code.startswith("30"):          # 创业板：2020-08-24 起 20%
+    if code.startswith("30"):             # 创业板：2020-08-24 起 20%
         if date is None:
             return 0.20
         return 0.20 if pd.Timestamp(date) >= CHINEXT_20PCT_FROM else 0.10
+    if code.startswith(("4", "8", "92")):  # 北交所：30%
+        return 0.30
     return 0.10
 
 
-def is_limit_up(price, prev_close, code, date=None):
+def is_limit_up(price, prev_close, code, date=None, name=None):
     """price 相对 prev_close 是否封涨停。
 
     prev_close 必须是**执行日之前**最后一根未复权收盘价——若取到执行日当天收盘，
@@ -51,11 +60,11 @@ def is_limit_up(price, prev_close, code, date=None):
             return False
     except (TypeError, ValueError):
         pass
-    pct = limit_pct(code, date)
+    pct = limit_pct(code, date, name)
     return float(price) >= round(prev_close * (1 + pct), 2) - TICK_EPS
 
 
-def limit_up_closed(code, date, raw_close):
+def limit_up_closed(code, date, raw_close, name=None):
     """回测口径：从收盘序列 raw_close（{code: Series}）取 date 及之前最近一根判定。
 
     时点守卫：取不到、距 date 超过 10 天（长期停牌）或没有前一根时，一律判为非涨停。
@@ -66,4 +75,4 @@ def limit_up_closed(code, date, raw_close):
     i = s.index.searchsorted(date, side="right") - 1
     if i < 1 or (date - s.index[i]).days > 10:
         return False
-    return is_limit_up(float(s.iloc[i]), float(s.iloc[i - 1]), code, date)
+    return is_limit_up(float(s.iloc[i]), float(s.iloc[i - 1]), code, date, name)

@@ -60,7 +60,7 @@ def build_schedule(panel, rule, calendar, raw_close, start=None, end=None,
             for row in d.itertuples(index=False):
                 if len(targets) >= n:
                     break
-                if limit_up_closed(row.code, exec_date, raw_close):
+                if limit_up_closed(row.code, exec_date, raw_close, name=getattr(row, "name", None)):
                     continue
                 targets[row.code] = 1.0 / n
         schedule[exec_date.strftime("%Y-%m-%d")] = targets

@@ -42,8 +42,10 @@ def asof_market(codes, ref, shares_map, pv_needed):
         fm = float_market_cap(price, vol, t_last)
         row = {"price": price,
                "amount": price * vol if vol and vol > 0 else float("nan")}
-        sh = shares_map.get(c)
-        row["market_cap"] = float(fm) if pd.notna(fm) else (price * sh if (sh and sh > 0) else float("nan"))
+        # 换手率不可用时**不再回退到今日总股本**（2027-01-01 审计）：shares_map 由
+        # 当前快照的 总市值/最新价 反推，用于历史 asof 日期属前视。改为一律置 NaN，
+        # 让 min_market_cap 筛选剔除该股——宁可少一只，不可用了未来信息。
+        row["market_cap"] = float(fm) if pd.notna(fm) else float("nan")
         close = h.set_index("date")["close"]
         if len(close) >= 61 and len(to_series) >= 21:
             ret = close.pct_change()

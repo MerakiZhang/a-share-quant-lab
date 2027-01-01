@@ -56,6 +56,9 @@ def main():
 
     spot, spot_meta = D.get_spot(force=True)  # 调仓日必须拿最新快照，不用 12h 缓存
     price_map = dict(zip(spot["代码"].astype(str), pd.to_numeric(spot["最新价"], errors="coerce")))
+    # 名称用于 ST 涨停幅度识别（5%），成交额用于停牌判定（0 或缺失 = 停牌）
+    name_map = dict(zip(spot["代码"].astype(str), spot["名称"].astype(str)))
+    amount_map = dict(zip(spot["代码"].astype(str), pd.to_numeric(spot["成交额"], errors="coerce")))
     # 快照是否为今日抓取：强制刷新失败时 get_spot 会回退旧缓存（并打印告警），
     # 此时调仓会用隔夜/更早的价格撮合（2027-01-01 审计）——必须放弃本次调仓。
     fetched = str(spot_meta.get("fetched_at", ""))[:10]
@@ -102,7 +105,8 @@ def main():
                 print(f"[调仓] {pdef.id} 信号为空（可打分 0 只）——跳过调仓，不消耗窗口", flush=True)
             else:
                 cost = load_costs(load_rule(pdef.rule).costs)
-                P.do_rebalance(pdef.id, state, out["targets"], price_map, cost, today)
+                P.do_rebalance(pdef.id, state, out["targets"], price_map, cost, today,
+                               name_map=name_map, amount_map=amount_map)
         nav = P.mark_to_market(pdef.id, state, price_map, today)
         print(f"[净值] {nav:,.0f}")
         M.run(pdef, cb=cb)

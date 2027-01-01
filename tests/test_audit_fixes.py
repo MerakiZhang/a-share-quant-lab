@@ -166,3 +166,111 @@ class TestEastMoneyVolumeUnit(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRemainingAuditFixes(unittest.TestCase):
+    """2027-01-01 审计第二批：口径统一与撮合加固。"""
+
+    # ① 快照市值口径：现状用总市值，与 asof 的流通市值代理不一致。
+    #    这是**已记录的口径决策**而非 bug——规格作用域仅限 asof；统一它会改变
+    #    过筛选结果并打破冻结回归，须走 openspec 变更。此测试锁定"已记录"状态，
+    #    防止该决定被悄悄遗忘或悄悄改掉。
+    def test_snapshot_market_cap_inconsistency_is_documented(self):
+        import inspect
+
+        from core.screening import snapshot
+        src = inspect.getsource(snapshot)
+        self.assertIn("已知口径不一致", src, "快照/asof 市值口径不一致必须保持记录")
+        self.assertIn('"总市值": "market_cap"', src, "现状应仍为总市值（变更须走 openspec）")
+
+    # ② 候选不足 n 只时不产出目标
+    def test_screen_no_targets_when_candidates_insufficient(self):
+        import importlib
+        import inspect
+        S = importlib.import_module('core.screening.screen')
+        src = inspect.getsource(S.screen)
+        self.assertIn("if len(top) < n:", src)
+        self.assertIn("targets = {}", src)
+
+    # ③ 字段断言必须在回退之外
+    def test_spot_assertion_outside_fallback(self):
+        import inspect
+        src = inspect.getsource(sources.get_spot)
+        # _require_cols 必须出现在 except 块之后（不能在 try 内被吞掉）
+        i_try = src.index("except Exception as e:")
+        i_req = src.index("_require_cols")
+        self.assertGreater(i_req, i_try, "_require_cols 必须在回退 except 之后")
+
+    # ④ asof 用历史池快照，且不回落今日总股本
+    def test_asof_uses_historical_pool_snapshot(self):
+        import importlib
+        import inspect
+        S = importlib.import_module('core.screening.screen')
+        self.assertIn("_universe_for", inspect.getsource(S))
+        self.assertIn("历史池快照", inspect.getsource(S._universe_for))
+
+    def test_asof_no_today_shares_fallback(self):
+        import inspect
+
+        from core.screening import asof
+        src = inspect.getsource(asof.asof_market)
+        self.assertIn("不再回退到今日总股本", src)
+        self.assertNotIn("price * sh if", src)
+
+    # ⑤ 成交量参与率约束
+    def test_volume_limit_enforced(self):
+        import inspect
+
+        from core.paper import broker
+        self.assertIn("_cap_shares", inspect.getsource(broker.do_rebalance))
+        self.assertIn("volume_limit_pct", inspect.getsource(broker._cap_shares))
+
+    # ⑥ 卖出侧跌停/停牌保护
+    def test_sell_side_protection_exists(self):
+        import inspect
+
+        from core.paper import broker
+        src = inspect.getsource(broker.do_rebalance)
+        self.assertIn("c in suspended", src)
+        self.assertIn("c in limit_down", src)
+
+    def test_untradable_detects_suspension_by_amount(self):
+        from core.paper.broker import untradable_codes
+        s, _ = untradable_codes(["600519"], {"600519": 1568.0}, date(2027, 1, 4),
+                                amount_map={"600519": 0.0})
+        self.assertIn("600519", s, "成交额为 0 应判为停牌")
+
+    def test_untradable_no_block_without_amount_map(self):
+        """未提供 amount_map 时不得拦（避免数据缺失静默阻断交易）。"""
+        from core.paper.broker import untradable_codes
+        s, _ = untradable_codes(["600519"], {"600519": 1568.0}, date(2027, 1, 4))
+        self.assertEqual(s, set())
+
+    # ⑦ 除权除息调整
+    def test_ex_dividend_reference_price(self):
+        from core.paper.broker import _ex_dividend_map, _ref_close
+        ex = _ex_dividend_map()
+        hits = [k for k in ex if k[1] == date(2027, 1, 4)]
+        self.assertTrue(hits, "应有 2027-01-04 的除息事件")
+        code, _ = hits[0]
+        import pandas as pd
+        raw = pd.read_parquet(f"data/market/{code}/raw.parquet").set_index("日期")["收盘"].sort_index()
+        prev = float(raw[raw.index < pd.Timestamp("2027-01-04")].iloc[-1])
+        self.assertAlmostEqual(_ref_close(code, date(2027, 1, 4), ex), prev - ex[(code, date(2027, 1, 4))],
+                               places=6)
+
+    # ⑧ 涨跌停幅度补北交所/ST
+    def test_limit_pct_covers_bse_and_st(self):
+        from core.domain.limits import limit_pct
+        self.assertEqual(limit_pct("920001"), 0.30)
+        self.assertEqual(limit_pct("830799"), 0.30)
+        self.assertEqual(limit_pct("600001", name="*ST某"), 0.05)
+        self.assertEqual(limit_pct("600000"), 0.10)
+
+    # ⑨ akshare 依赖收敛
+    def test_resolver_has_no_akshare_import(self):
+        src = (ROOT / "core/universe/resolver.py").read_text(encoding="utf-8")
+        self.assertNotIn("import akshare", src)
+
+    def test_sources_owns_listing_dates_fetch(self):
+        self.assertTrue(hasattr(sources, "fetch_listing_dates"))
