@@ -181,6 +181,12 @@ def _fetch_hist_range(code, kind, start, end):
         df = df.rename(columns={"开盘": "open", "最高": "high", "最低": "low",
                                 "收盘": "close", "成交量": "volume", "换手率": "turnover"})
         df["日期"] = pd.to_datetime(df["日期"])  # 东财换手率已是百分数
+        # 成交量单位对齐（2027-01-01 审计）：东财「成交量」单位是**手**，腾讯路径由
+        # akshare 换算成**股**（其 _tx_volume_multiplier 对 688/689 以外乘 100）。
+        # 东财侧 akshare 不做换算，若直接当股用，amount 与流通市值代理会小 100 倍，
+        # 且不会变 NaN，会静默通过 min_amount / min_market_cap 筛选。
+        if "volume" in df.columns:
+            df["volume"] = pd.to_numeric(df["volume"], errors="coerce") * 100
     if kind == "raw":
         df = df.rename(columns={"date": "日期", "close": "收盘", "turnover": "换手率"})
         _require_cols(df, ["日期", "收盘", "换手率"], "未复权日线")
@@ -191,7 +197,15 @@ def _fetch_hist_range(code, kind, start, end):
 
 
 def fetch_hist(code, kind, start="20180101", end=None):
-    """kind: raw(不复权,仅收盘/换手) | hfq(完整OHLCV) | hfq_tax(由hfq+分红构建)"""
+    """kind: raw(不复权,仅收盘/换手) | hfq(完整OHLCV)
+
+    注意：hfq_tax **不在此抓取**——它由 `pipelines/build_tax_bars.py` 用 hfq + 除息
+    事件构建。若在此抓取会把未扣税的 hfq 写到 hfq_tax.parquet，产出错误的回测数据
+    （2027-01-01 审计），故直接拒绝。
+    """
+    if kind not in ("raw", "hfq"):
+        raise ValueError(f"fetch_hist 不支持 kind={kind!r}（仅 raw/hfq；"
+                         f"hfq_tax 须由 pipelines/build_tax_bars.py 构建）")
     p = store.market_path(code, kind)
     if p.exists():
         return pd.read_parquet(p)

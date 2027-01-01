@@ -80,6 +80,10 @@ def ew_nav(pool_id, start):
     px = px[px.index >= pd.Timestamp(start)]
     if len(px) < 2:
         return pd.Series(dtype=float)
+    # 停牌处理（2027-01-01 审计）：停牌日该股为 NaN，直接 pct_change 会让复牌跳空的
+    # 整段收益变成 NaN，再被 fillna(0) 抹成 0——基准会系统性低估。停牌股应按最后价
+    # 持有（现实中无法卖出），故先 ffill 再算收益；ffill 不会回填上市前的空缺。
+    px = px.ffill()
     ret = px.pct_change().fillna(0.0)
     months = px.index.to_period("M")
     w = pd.Series(0.0, index=px.columns)
@@ -115,7 +119,21 @@ def circuit_breaker(pid, pool_id):
         return {"status": "insufficient_history", "consecutive_underperform": 0}
     p_q = paper.reindex(common).resample("QE").last().pct_change().dropna()
     e_q = ew.reindex(common).resample("QE").last().pct_change().dropna()
+
+    # 丢弃未走完的季度（2027-01-01 审计）：resample("QE") 会把当前未结束的季度
+    # 当作完整季度，季中跑 run_daily 时半个季度的跑输就能推进 consec 而提前触发熔断。
+    # 完整季度的最后一个交易日距季末不会超过约两周，故以 20 天为界。
+    for q in (p_q, e_q):
+        if len(q) and (q.index[-1] - common[-1]).days > 20:
+            q.drop(q.index[-1], inplace=True)
     diff = (p_q - e_q).dropna()
+
+    # 样本不足必须按**季度点数**判定，而非交易日数：原实现 20 个交易日就放行 "ok"，
+    # 但季度超额至少要 2 个季末才有 1 个点——20/40/60 个交易日都只有 0 个点，
+    # 会给出毫无证据支撑的 "ok"，而 run_daily 正是靠这个 ok 放行调仓。
+    if len(diff) < UNDERPERFORM_LIMIT:
+        return {"status": "insufficient_history", "consecutive_underperform": 0,
+                "quarterly_excess": {str(k.date()): round(float(v), 4) for k, v in diff.items()}}
     consec = 0
     for v in diff.values:
         consec = consec + 1 if v < 0 else 0

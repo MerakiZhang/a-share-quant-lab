@@ -54,8 +54,15 @@ def main():
         print(f"[日历] 今日（{date.today()}）尚未确认为交易日（或指数未更新）——按最近交易日 {today} 处理；"
               f"若今日为交易日请在收盘后重跑", flush=True)
 
-    spot, _ = D.get_spot(force=True)  # 调仓日必须拿最新快照，不用 12h 缓存
+    spot, spot_meta = D.get_spot(force=True)  # 调仓日必须拿最新快照，不用 12h 缓存
     price_map = dict(zip(spot["代码"].astype(str), pd.to_numeric(spot["最新价"], errors="coerce")))
+    # 快照是否为今日抓取：强制刷新失败时 get_spot 会回退旧缓存（并打印告警），
+    # 此时调仓会用隔夜/更早的价格撮合（2027-01-01 审计）——必须放弃本次调仓。
+    fetched = str(spot_meta.get("fetched_at", ""))[:10]
+    spot_is_today = (fetched == date.today().isoformat())
+    if not spot_is_today:
+        print(f"[快照] 今日未取到新快照（fetched_at={fetched or '未知'}）"
+              f"——本次只更新净值与监测，不调仓；请恢复网络后重跑", flush=True)
     cache = {}
     for pdef in pdefs:
         print(f"\n==== {pdef.id} ({pdef.pool} × {pdef.rule}) ====")
@@ -65,6 +72,9 @@ def main():
         if ok and not is_live_day:
             ok = False  # 非交易日（周末/节假日）即使对应上一交易日是窗口，也不得补调仓
             msg += "｜非交易日运行：只更新净值，不调仓"
+        if ok and not spot_is_today:
+            ok = False
+            msg += "｜快照非今日：不调仓"
         print(f"[窗口] {today} {msg}")
         cb = M.circuit_breaker(pdef.id, pdef.pool)  # 只算一次：熔断闸门与监测共用
         if ok:
@@ -86,8 +96,13 @@ def main():
                                 top_n=pdef.top_n or None, asof_date=sig_day)
         out = cache[key]
         if ok:
-            cost = load_costs(load_rule(pdef.rule).costs)
-            P.do_rebalance(pdef.id, state, out["targets"], price_map, cost, today)
+            if not out["targets"]:
+                # 空信号多为数据问题（因子列缺失/财报过期）而非"该清仓"——
+                # do_rebalance 内部也会守卫，这里提前拦截并给出可观测告警。
+                print(f"[调仓] {pdef.id} 信号为空（可打分 0 只）——跳过调仓，不消耗窗口", flush=True)
+            else:
+                cost = load_costs(load_rule(pdef.rule).costs)
+                P.do_rebalance(pdef.id, state, out["targets"], price_map, cost, today)
         nav = P.mark_to_market(pdef.id, state, price_map, today)
         print(f"[净值] {nav:,.0f}")
         M.run(pdef, cb=cb)

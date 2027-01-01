@@ -104,6 +104,10 @@ def update_hist(code, kind, target_date, overlap_days=10):
         return "refetched"
     merged = pd.concat([old, new[new[dc] > last]], ignore_index=True)
     merged = merged.drop_duplicates(subset=dc, keep="last").sort_values(dc)
+    # schema 归一（2027-01-01 审计）：旧文件可能带历史遗留的多余列（如 hfq 的
+    # turnover/amount），与 _fetch_hist_range 的规范列 concat 会取并集并填 NaN，
+    # 使这些列在新增行上静默全为 NaN。以 new 的列集（规范集）为准写盘。
+    merged = merged[list(new.columns)]
     merged.to_parquet(p, index=False)
     return "updated"
 

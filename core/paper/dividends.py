@@ -35,8 +35,13 @@ def credit_dividends(state, today=None):
         return []
     p = D.fundamental_path("dividends")
     holdings = state.get("holdings") or {}
-    if not holdings or not p.exists():
-        state["dividends_marked_through"] = today_d.isoformat()
+    if not holdings:
+        state["dividends_marked_through"] = today_d.isoformat()  # 无持仓无可入账，推进无害
+        return []
+    if not p.exists():
+        # 事件库缺失时**不得推进** marked_through（2027-01-01 审计）：一旦推进，
+        # 之后补齐数据也再不会命中窗口，该持仓的分红将永久漏记。
+        print("[分红] 除息事件库不存在，跳过入账且不推进标记（避免补齐后永久漏记）", flush=True)
         return []
     div = pd.read_parquet(p)
     div["ex_date"] = pd.to_datetime(div["ex_date"])

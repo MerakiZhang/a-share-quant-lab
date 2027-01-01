@@ -37,10 +37,22 @@ def limit_up_codes(codes, price_map, today=None):
 
 
 def do_rebalance(pid, state, targets, price_map, cost: CostProfile, today=None):
-    """差额调仓：按目标权重算目标股数，只交易与现有持仓的差额。"""
+    """差额调仓：按目标权重算目标股数，只交易与现有持仓的差额。
+
+    安全守卫（2027-01-01 审计）：目标为空、或目标全部因涨停/缺价无法成交时，
+    **不得清仓**——旧实现会把 target_sh 为空当成"目标权重全为 0"，卖出全部持仓
+    并消耗当月调仓窗口（错过不补 ⇒ 整季裸现金）。此类情况下跳过本次调仓、
+    保留现仓、不写 last_rebalance，留待下个窗口。
+    """
     today = today or date.today()
     ds = today.isoformat()
     dividends.credit_dividends(state, today)
+
+    if not targets:
+        print(f"[模拟盘:{pid}] {ds} 目标为空——跳过调仓（不消耗窗口），保留现仓", flush=True)
+        st.save_state(pid, state)   # 分红可能已入账，需落盘
+        return state
+
     blocked = limit_up_codes(set(targets) | set(state["holdings"]), price_map, today)
     # 涨停处理：新买入目标若涨停→剔除不买；但"已持有且仍在目标里"的涨停股应维持现仓
     # （既不卖也不加），否则会把核心持仓在涨停日被全额卖出（2026-12-26 审计修复）
@@ -77,6 +89,13 @@ def do_rebalance(pid, state, targets, price_map, cost: CostProfile, today=None):
     for c in held_blocked_targets:  # 已持有的涨停目标：维持现有股数不动
         if c in holdings:
             target_sh[c] = holdings[c]
+
+    # 守卫：目标全部无法成交（全部涨停剔除 / 全部缺价）→ 跳过，不清仓、不消耗窗口
+    if not target_sh:
+        print(f"[模拟盘:{pid}] {ds} 目标全部无法成交（涨停剔除 {len(blocked)} 只）"
+              f"——跳过调仓（不消耗窗口），保留现仓", flush=True)
+        st.save_state(pid, state)
+        return state
 
     trades = []
     # 卖出：不在目标 或 超出目标部分（目标=0 时全部卖出）
